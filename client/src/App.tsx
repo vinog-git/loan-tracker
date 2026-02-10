@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { TemplatesPage } from '@/pages/TemplatesPage';
 import { FormPage } from '@/pages/FormPage';
@@ -11,8 +11,9 @@ function App() {
       <div className="min-h-screen bg-background text-foreground">
         <Navbar />
         <Routes>
-          <Route path="/" element={<TemplatesPage />} />
-          <Route path="/form/:templateId" element={<FormPage />} />
+          <Route path="/" element={<Navigate to="/templates" replace />} />
+          <Route path="/templates" element={<TemplatesPage />} />
+          <Route path="/templates/:id" element={<FormPage />} />
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
         </Routes>

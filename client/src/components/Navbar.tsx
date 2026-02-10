@@ -5,10 +5,15 @@ import { cn } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
 
 const links = [
-  { to: '/', label: 'Templates' },
+  { to: '/templates', label: 'Templates' },
   { to: '/compare', label: 'Compare Loans' },
   { to: '/dashboard', label: 'Dashboard' },
 ];
+
+function isActive(pathname: string, to: string) {
+  if (to === '/templates') return pathname === '/templates' || pathname.startsWith('/templates/');
+  return pathname === to;
+}
 
 export function Navbar() {
   const location = useLocation();
@@ -17,7 +22,7 @@ export function Navbar() {
 
   return (
     <nav className="bg-navbar border-b border-border shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto px-4">
         <div className="flex items-center justify-between h-14">
           <div className="flex items-center gap-2">
             <button
@@ -27,7 +32,7 @@ export function Navbar() {
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
-            <Link to="/" className="text-primary font-bold text-lg tracking-tight">
+            <Link to="/templates" className="text-primary font-semibold text-lg tracking-tight">
               LoanApp
             </Link>
           </div>
@@ -40,7 +45,7 @@ export function Navbar() {
                 to={link.to}
                 className={cn(
                   'px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                  location.pathname === link.to
+                  isActive(location.pathname, link.to)
                     ? 'text-primary bg-primary/10'
                     : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                 )}
@@ -70,7 +75,7 @@ export function Navbar() {
               onClick={() => setMobileOpen(false)}
               className={cn(
                 'block px-3 py-2 rounded-md text-sm font-medium',
-                location.pathname === link.to
+                isActive(location.pathname, link.to)
                   ? 'text-primary bg-primary/10'
                   : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               )}
