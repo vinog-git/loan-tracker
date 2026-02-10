@@ -41,16 +41,18 @@ export function TemplatesPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Spinner />
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <div className="flex items-center justify-center h-64">
+          <Spinner />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Form Templates</h1>
+        <h1 className="text-2xl font-semibold">Templates</h1>
         <Button onClick={handleNew}>
           <Plus className="h-4 w-4 mr-2" />
           New Template
@@ -67,18 +69,18 @@ export function TemplatesPage() {
           {templates.map((t) => (
             <Card key={t._id} className="bg-card">
               <CardHeader>
-                <CardTitle className="text-lg">{t.name}</CardTitle>
+                <CardTitle className="text-base font-medium">{t.name}</CardTitle>
                 <CardDescription>{t.description || 'No description'}</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {t.fields.length} field{t.fields.length !== 1 ? 's' : ''} &middot;{' '}
                   {new Date(t.createdAt).toLocaleDateString()}
                 </p>
               </CardContent>
               <CardFooter className="gap-2">
                 <Button asChild size="sm">
-                  <Link to={`/form/${t._id}`}>Use</Link>
+                  <Link to={`/templates/${t._id}`}>Use</Link>
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => handleEdit(t)}>
                   <Pencil className="h-3 w-3 mr-1" />

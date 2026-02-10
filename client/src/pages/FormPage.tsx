@@ -1,42 +1,45 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/Spinner';
+import { Breadcrumb } from '@/components/Breadcrumb';
 import { DynamicForm } from '@/components/form-renderer/DynamicForm';
 import { getTemplate } from '@/api/templates';
 import { useLoanData } from '@/hooks/useLoanData';
 import type { FormTemplate } from '@/types';
 
 export function FormPage() {
-  const { templateId } = useParams<{ templateId: string }>();
+  const { id } = useParams<{ id: string }>();
   const [template, setTemplate] = useState<FormTemplate | null>(null);
   const [loadingTemplate, setLoadingTemplate] = useState(true);
-  const { loans, loading: loadingLoans, create, remove } = useLoanData(templateId);
+  const { loans, loading: loadingLoans, create, remove } = useLoanData(id);
 
   useEffect(() => {
-    if (!templateId) return;
+    if (!id) return;
     setLoadingTemplate(true);
-    getTemplate(templateId)
+    getTemplate(id)
       .then(setTemplate)
       .finally(() => setLoadingTemplate(false));
-  }, [templateId]);
+  }, [id]);
 
   if (loadingTemplate) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Spinner />
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <div className="flex items-center justify-center h-64">
+          <Spinner />
+        </div>
       </div>
     );
   }
 
   if (!template) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-8 text-center">
+      <div className="max-w-5xl mx-auto px-4 py-8 text-center">
         <p className="text-muted-foreground">Template not found.</p>
         <Button asChild variant="outline" className="mt-4">
-          <Link to="/">Back to Templates</Link>
+          <Link to="/templates">Back to Templates</Link>
         </Button>
       </div>
     );
@@ -47,41 +50,39 @@ export function FormPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <Button asChild variant="ghost" className="mb-4">
-        <Link to="/">
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back
-        </Link>
-      </Button>
+    <div className="max-w-5xl mx-auto px-4 py-8">
+      <Breadcrumb items={[
+        { label: 'Templates', to: '/templates' },
+        { label: template.name },
+      ]} />
 
-      <h1 className="text-2xl font-bold mb-2">{template.name}</h1>
+      <h1 className="text-2xl font-semibold mb-2">{template.name}</h1>
       {template.description && (
-        <p className="text-muted-foreground mb-6">{template.description}</p>
+        <p className="text-sm text-muted-foreground mb-6">{template.description}</p>
       )}
 
       <Card className="bg-card mb-8">
         <CardHeader>
-          <CardTitle className="text-lg">New Submission</CardTitle>
+          <CardTitle className="text-lg font-semibold">New Submission</CardTitle>
         </CardHeader>
         <CardContent>
           <DynamicForm template={template} onSave={handleSave} />
         </CardContent>
       </Card>
 
-      <h2 className="text-xl font-semibold mb-4">Saved Submissions</h2>
+      <h2 className="text-lg font-semibold mb-4">Saved Submissions</h2>
       {loadingLoans ? (
         <Spinner />
       ) : loans.length === 0 ? (
-        <p className="text-muted-foreground">No submissions yet.</p>
+        <p className="text-sm text-muted-foreground">No submissions yet.</p>
       ) : (
         <div className="space-y-3">
           {loans.map((loan) => (
             <Card key={loan._id} className="bg-card">
               <CardContent className="flex items-center justify-between py-4">
                 <div>
-                  <p className="font-medium">{loan.name}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-base font-medium">{loan.name}</p>
+                  <p className="text-xs text-muted-foreground">
                     {new Date(loan.createdAt).toLocaleString()}
                   </p>
                 </div>

@@ -9,15 +9,17 @@ export function ComparisonPage() {
 
   if (loadingTemplates || loadingLoans) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Spinner />
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <div className="flex items-center justify-center h-64">
+          <Spinner />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold mb-6">Compare Loans</h1>
+    <div className="max-w-5xl mx-auto px-4 py-8">
+      <h1 className="text-2xl font-semibold mb-6">Compare Loans</h1>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <LoanPanel templates={templates} loans={loans} label="Loan A" />
         <LoanPanel templates={templates} loans={loans} label="Loan B" />
