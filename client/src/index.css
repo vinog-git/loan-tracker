@@ -1,42 +1,91 @@
-@import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
 
+/* ── Light mode (default) ─────────────────────────────── */
 :root {
+  --background: oklch(0.97 0.003 250);
+  --foreground: oklch(0.15 0.005 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.15 0.005 250);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.15 0.005 250);
+  --primary: oklch(0.48 0.17 45);
+  --primary-foreground: oklch(0.98 0.005 80);
+  --secondary: oklch(0.92 0.003 250);
+  --secondary-foreground: oklch(0.2 0.005 250);
+  --muted: oklch(0.93 0.003 250);
+  --muted-foreground: oklch(0.45 0.005 250);
+  --accent: oklch(0.93 0.003 250);
+  --accent-foreground: oklch(0.2 0.005 250);
+  --destructive: oklch(0.5 0.2 25);
+  --destructive-foreground: oklch(0.98 0.005 250);
+  --border: oklch(0.88 0.003 250);
+  --input: oklch(0.88 0.003 250);
+  --ring: oklch(0.48 0.17 45);
+  --radius: 0.5rem;
+  --chart-1: oklch(0.48 0.17 45);
+  --chart-2: oklch(0.55 0.15 160);
+  --chart-3: oklch(0.5 0.2 25);
+  --chart-4: oklch(0.55 0.12 250);
+  --chart-5: oklch(0.5 0.15 300);
+  --chart-grid: oklch(0.88 0.003 250);
+  --chart-axis: oklch(0.45 0.005 250);
+  --chart-tooltip-bg: oklch(1 0 0);
+  --chart-tooltip-border: oklch(0.88 0.003 250);
+  --chart-tooltip-text: oklch(0.15 0.005 250);
+  --navbar: oklch(1 0 0);
+  --sidebar-background: oklch(0.95 0.003 250);
+  --sidebar-foreground: oklch(0.15 0.005 250);
+  --sidebar-primary: oklch(0.48 0.17 45);
+  --sidebar-primary-foreground: oklch(0.98 0.005 80);
+  --sidebar-accent: oklch(0.93 0.003 250);
+  --sidebar-accent-foreground: oklch(0.2 0.005 250);
+  --sidebar-border: oklch(0.88 0.003 250);
+  --sidebar-ring: oklch(0.48 0.17 45);
+}
+
+/* ── Dark mode ────────────────────────────────────────── */
+.dark {
   --background: oklch(0.13 0.005 250);
   --foreground: oklch(0.95 0.005 250);
   --card: oklch(0.18 0.005 250);
   --card-foreground: oklch(0.95 0.005 250);
   --popover: oklch(0.18 0.005 250);
   --popover-foreground: oklch(0.95 0.005 250);
-  --primary: oklch(0.55 0.18 45);
-  --primary-foreground: oklch(0.98 0.005 250);
+  --primary: oklch(0.7 0.17 55);
+  --primary-foreground: oklch(0.13 0.005 250);
   --secondary: oklch(0.22 0.005 250);
   --secondary-foreground: oklch(0.95 0.005 250);
   --muted: oklch(0.22 0.005 250);
   --muted-foreground: oklch(0.65 0.005 250);
   --accent: oklch(0.22 0.005 250);
   --accent-foreground: oklch(0.95 0.005 250);
-  --destructive: oklch(0.5 0.2 25);
+  --destructive: oklch(0.55 0.2 25);
   --destructive-foreground: oklch(0.98 0.005 250);
   --border: oklch(0.3 0.005 250);
   --input: oklch(0.3 0.005 250);
-  --ring: oklch(0.55 0.18 45);
-  --radius: 0.5rem;
-  --chart-1: oklch(0.55 0.18 45);
+  --ring: oklch(0.7 0.17 55);
+  --chart-1: oklch(0.7 0.17 55);
   --chart-2: oklch(0.65 0.15 160);
-  --chart-3: oklch(0.5 0.2 25);
+  --chart-3: oklch(0.55 0.2 25);
   --chart-4: oklch(0.7 0.12 250);
   --chart-5: oklch(0.6 0.15 300);
+  --chart-grid: oklch(0.28 0.005 250);
+  --chart-axis: oklch(0.55 0.005 250);
+  --chart-tooltip-bg: oklch(0.2 0.005 250);
+  --chart-tooltip-border: oklch(0.35 0.005 250);
+  --chart-tooltip-text: oklch(0.92 0.005 250);
+  --navbar: oklch(0.18 0.005 250);
   --sidebar-background: oklch(0.15 0.005 250);
   --sidebar-foreground: oklch(0.95 0.005 250);
-  --sidebar-primary: oklch(0.55 0.18 45);
-  --sidebar-primary-foreground: oklch(0.98 0.005 250);
+  --sidebar-primary: oklch(0.7 0.17 55);
+  --sidebar-primary-foreground: oklch(0.13 0.005 250);
   --sidebar-accent: oklch(0.22 0.005 250);
   --sidebar-accent-foreground: oklch(0.95 0.005 250);
   --sidebar-border: oklch(0.3 0.005 250);
-  --sidebar-ring: oklch(0.55 0.18 45);
+  --sidebar-ring: oklch(0.7 0.17 55);
 }
 
 @theme inline {
@@ -64,6 +113,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-navbar: var(--navbar);
   --color-sidebar-background: var(--sidebar-background);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
