@@ -89,6 +89,33 @@ URLs must be hierarchical and resource-based. Every entity is accessed under its
 
 ---
 
+## Buttons
+
+- **Text buttons** have text only — no icon prefix/suffix. e.g. `<Button>New Template</Button>`.
+- **Icon buttons** have an icon only — no text. Use `size="icon"` and an `aria-label`. e.g. `<Button variant="ghost" size="icon" aria-label="Edit"><Pencil className="h-4 w-4" /></Button>`.
+- Never mix icon + text in the same button.
+- Icon size in icon-buttons: `h-4 w-4`.
+
+---
+
+## Cursors
+
+- **Buttons, checkboxes, select triggers**: `cursor-pointer`, `disabled:cursor-not-allowed`.
+- **Inputs (text/number/currency)**: `cursor-text`, `disabled:cursor-not-allowed`.
+- These are set in the shadcn base components (`button.tsx`, `input.tsx`, `select.tsx`, `checkbox.tsx`).
+
+---
+
+## Dialogs / Pop-ups
+
+- `DialogContent` is `flex flex-col max-h-[85vh]` — it caps height and arranges children vertically.
+- `DialogHeader` and `DialogFooter` use `shrink-0` — they stay fixed at top/bottom.
+- Scrollable content goes inside `<DialogBody>` (`flex-1 min-h-0 overflow-y-auto`).
+- Structure: `DialogHeader` > `DialogBody` > `DialogFooter`. Always use this order.
+- Never put `overflow-y-auto` or `max-h-*` on `DialogContent` directly — let `DialogBody` handle scrolling.
+
+---
+
 ## Components
 
 - Only add components/features that are explicitly asked for.

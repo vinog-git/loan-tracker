@@ -1,42 +1,45 @@
-import { X } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TenurePlotWidget } from './TenurePlotWidget';
-import type { Widget, LoanSubmission } from '@/types';
+import type { Widget, LoanSubmission, FormTemplate } from '@/types';
 
 interface WidgetContainerProps {
   widget: Widget;
   loans: LoanSubmission[];
-  onLoanChange: (loanId: string) => void;
+  templateMap: Map<string, FormTemplate>;
   onRemove: () => void;
 }
 
 const WIDGET_LABELS: Record<string, string> = {
-  'tenure-plot': 'Tenure Plot (EMI Breakdown)',
+  'tenure-plot': 'Tenure Plot',
 };
 
-export function WidgetContainer({ widget, loans, onLoanChange, onRemove }: WidgetContainerProps) {
+export function WidgetContainer({ widget, loans, templateMap, onRemove }: WidgetContainerProps) {
   const selectedLoan = loans.find((l) => l._id === widget.loanSubmissionId);
+  const template = selectedLoan ? templateMap.get(selectedLoan.templateId) : null;
 
   const renderWidget = () => {
     if (!selectedLoan) {
       return (
         <p className="text-sm text-muted-foreground text-center py-8">
-          Select a loan account above to view this widget.
+          Submission not found.
         </p>
       );
     }
 
     switch (widget.type) {
       case 'tenure-plot':
-        return <TenurePlotWidget loan={selectedLoan} />;
+        return (
+          <TenurePlotWidget
+            loan={selectedLoan}
+            chartType={widget.chartType || 'line'}
+            xAxisField={widget.xAxisField || 'month'}
+            dataFields={widget.dataFields || ['emi', 'principal', 'interest']}
+            tooltipFields={widget.tooltipFields || []}
+            template={template}
+          />
+        );
       default:
         return <p className="text-muted-foreground">Unknown widget type</p>;
     }
@@ -45,26 +48,19 @@ export function WidgetContainer({ widget, loans, onLoanChange, onRemove }: Widge
   return (
     <Card className="bg-card">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">
-          {WIDGET_LABELS[widget.type] || widget.type}
-        </CardTitle>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onRemove}>
-          <X className="h-4 w-4" />
+        <div>
+          <CardTitle className="text-sm font-medium">
+            {WIDGET_LABELS[widget.type] || widget.type}
+          </CardTitle>
+          {selectedLoan && (
+            <p className="text-xs text-muted-foreground">{selectedLoan.name}</p>
+          )}
+        </div>
+        <Button variant="destructive" size="icon" className="h-7 w-7" onClick={onRemove} aria-label="Delete">
+          <Trash2 className="h-4 w-4" />
         </Button>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <Select value={widget.loanSubmissionId || ''} onValueChange={onLoanChange}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Select loan account..." />
-          </SelectTrigger>
-          <SelectContent>
-            {loans.map((l) => (
-              <SelectItem key={l._id} value={l._id}>
-                {l.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <CardContent>
         {renderWidget()}
       </CardContent>
     </Card>

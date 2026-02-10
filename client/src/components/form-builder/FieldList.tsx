@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
 import { FieldConfigurator } from './FieldConfigurator';
 import type { FormField } from '@/types';
 
@@ -16,7 +15,7 @@ export function FieldList({ fields, onChange }: FieldListProps) {
       fieldType: 'text',
       defaultValue: null,
       options: [],
-      required: false,
+      required: true,
       order: fields.length,
     };
     onChange([...fields, newField]);
@@ -55,7 +54,6 @@ export function FieldList({ fields, onChange }: FieldListProps) {
         />
       ))}
       <Button variant="outline" onClick={addField} className="w-full">
-        <Plus className="h-4 w-4 mr-2" />
         Add Field
       </Button>
     </div>

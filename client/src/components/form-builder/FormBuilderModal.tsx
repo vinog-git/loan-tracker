@@ -4,11 +4,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogBody,
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { FieldList } from './FieldList';
 import type { FormTemplate, FormField } from '@/types';
 
@@ -23,6 +25,7 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [fields, setFields] = useState<FormField[]>([]);
+  const [cardFields, setCardFields] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,10 +34,12 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
       setName(template.name);
       setDescription(template.description);
       setFields([...template.fields]);
+      setCardFields([...(template.cardFields || [])]);
     } else {
       setName('');
       setDescription('');
       setFields([]);
+      setCardFields([]);
     }
     setError(null);
   }, [template, open]);
@@ -58,10 +63,12 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
     setSaving(true);
     setError(null);
     try {
+      const validFieldKeys = new Set(fields.map((f) => f.fieldKey));
       await onSave({
         name: name.trim(),
         description: description.trim(),
         fields: fields.map((f, i) => ({ ...f, order: i })),
+        cardFields: cardFields.filter((k) => validFieldKeys.has(k)),
       });
     } catch (err: any) {
       setError(err.message);
@@ -72,12 +79,12 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{template ? 'Edit Template' : 'New Template'}</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <DialogBody className="space-y-4 py-2">
           <div className="space-y-2">
             <Label>Template Name</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Home Loan Template" />
@@ -92,8 +99,35 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
             <FieldList fields={fields} onChange={setFields} />
           </div>
 
+          {fields.length > 0 && (
+            <div className="space-y-2">
+              <Label>Card Display Fields</Label>
+              <p className="text-xs text-muted-foreground">Select fields to show on submission cards.</p>
+              <div className="space-y-2">
+                {fields.filter((f) => f.fieldKey).map((f) => {
+                  const checked = cardFields.includes(f.fieldKey);
+                  return (
+                    <div key={f.fieldKey} className="flex items-center gap-2">
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={(c) => {
+                          if (c) {
+                            setCardFields((prev) => [...prev, f.fieldKey]);
+                          } else {
+                            setCardFields((prev) => prev.filter((k) => k !== f.fieldKey));
+                          }
+                        }}
+                      />
+                      <span className="text-sm">{f.fieldName || f.fieldKey}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {error && <p className="text-sm text-destructive">{error}</p>}
-        </div>
+        </DialogBody>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

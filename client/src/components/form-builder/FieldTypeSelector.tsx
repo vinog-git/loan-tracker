@@ -16,7 +16,7 @@ interface FieldTypeSelectorProps {
 export function FieldTypeSelector({ value, onChange }: FieldTypeSelectorProps) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as FieldType)}>
-      <SelectTrigger className="w-[130px]">
+      <SelectTrigger className="w-full">
         <SelectValue placeholder="Type" />
       </SelectTrigger>
       <SelectContent>

@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 const links = [
   { to: '/templates', label: 'Templates' },
+  { to: '/submissions', label: 'Submissions' },
   { to: '/compare', label: 'Compare Loans' },
   { to: '/dashboard', label: 'Dashboard' },
 ];

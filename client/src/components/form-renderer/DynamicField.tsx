@@ -8,11 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { Button } from '@/components/ui/button';
-import { CalendarIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import type { FormField } from '@/types';
 
 interface DynamicFieldProps {
@@ -63,7 +58,7 @@ export function DynamicField({ field, value, onChange, readOnly }: DynamicFieldP
         <div className="space-y-1">
           {label}
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
             <Input
               type="number"
               className="pl-7"
@@ -89,32 +84,26 @@ export function DynamicField({ field, value, onChange, readOnly }: DynamicFieldP
       );
 
     case 'date': {
-      const dateValue = value ? new Date(value) : undefined;
+      const dateStr = value
+        ? (() => {
+            const d = new Date(value);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          })()
+        : '';
       return (
         <div className="space-y-1">
           {label}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                disabled={readOnly}
-                className={cn(
-                  'w-full justify-start text-left font-normal',
-                  !dateValue && 'text-muted-foreground'
-                )}
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {dateValue ? dateValue.toLocaleDateString() : 'Pick a date'}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0">
-              <Calendar
-                mode="single"
-                selected={dateValue}
-                onSelect={(d) => onChange(d ? d.getTime() : null)}
-              />
-            </PopoverContent>
-          </Popover>
+          <Input
+            type="date"
+            value={dateStr}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (!val) { onChange(null); return; }
+              const [y, m, d] = val.split('-').map(Number);
+              onChange(new Date(y, m - 1, d).getTime());
+            }}
+            disabled={readOnly}
+          />
         </div>
       );
     }

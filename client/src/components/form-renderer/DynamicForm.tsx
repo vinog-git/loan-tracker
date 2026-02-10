@@ -7,13 +7,14 @@ import type { FormTemplate } from '@/types';
 
 interface DynamicFormProps {
   template: FormTemplate;
-  onSave: (name: string, values: Record<string, any>) => Promise<void>;
+  onSave?: (name: string, values: Record<string, any>) => Promise<void>;
   initialValues?: Record<string, any>;
   initialName?: string;
   readOnly?: boolean;
+  preview?: boolean;
 }
 
-export function DynamicForm({ template, onSave, initialValues, initialName, readOnly }: DynamicFormProps) {
+export function DynamicForm({ template, onSave, initialValues, initialName, readOnly, preview }: DynamicFormProps) {
   const [name, setName] = useState(initialName || '');
   const [values, setValues] = useState<Record<string, any>>({});
   const [saving, setSaving] = useState(false);
@@ -32,7 +33,7 @@ export function DynamicForm({ template, onSave, initialValues, initialName, read
   };
 
   const handleSubmit = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || !onSave) return;
     setSaving(true);
     try {
       await onSave(name.trim(), values);
@@ -45,7 +46,7 @@ export function DynamicForm({ template, onSave, initialValues, initialName, read
 
   return (
     <div className="space-y-4">
-      {!readOnly && (
+      {!readOnly && !preview && (
         <div className="space-y-1">
           <Label className="text-sm font-medium">Submission Name</Label>
           <Input
@@ -66,7 +67,7 @@ export function DynamicForm({ template, onSave, initialValues, initialName, read
         />
       ))}
 
-      {!readOnly && (
+      {!readOnly && !preview && (
         <Button onClick={handleSubmit} disabled={saving || !name.trim()} className="w-full">
           {saving ? 'Saving...' : 'Save Submission'}
         </Button>

@@ -4,6 +4,7 @@ import { TemplatesPage } from '@/pages/TemplatesPage';
 import { FormPage } from '@/pages/FormPage';
 import { ComparePage } from '@/pages/ComparePage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { SubmissionsPage } from '@/pages/SubmissionsPage';
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
           <Route path="/" element={<Navigate to="/templates" replace />} />
           <Route path="/templates" element={<TemplatesPage />} />
           <Route path="/templates/:id" element={<FormPage />} />
+          <Route path="/submissions" element={<SubmissionsPage />} />
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
         </Routes>

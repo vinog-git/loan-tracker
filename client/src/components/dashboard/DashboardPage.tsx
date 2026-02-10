@@ -1,25 +1,26 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/Spinner';
 import { WidgetContainer } from './WidgetContainer';
-import { AddWidgetModal } from './AddWidgetModal';
+import { AddWidgetDrawer } from './AddWidgetDrawer';
 import { useWidgets } from '@/hooks/useWidgets';
 import { useAllLoans } from '@/hooks/useLoanData';
+import { useTemplates } from '@/hooks/useTemplates';
 import type { Widget } from '@/types';
 
 export function DashboardPage() {
   const { config, loading: loadingWidgets, save } = useWidgets();
   const { loans, loading: loadingLoans } = useAllLoans();
-  const [addOpen, setAddOpen] = useState(false);
+  const { templates, loading: loadingTemplates } = useTemplates();
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const widgets = config?.widgets || [];
+  const templateMap = new Map(templates.map((t) => [t._id, t]));
 
-  const handleAdd = async (type: string) => {
+  const handleAdd = async (partial: Omit<Widget, 'id' | 'order'>) => {
     const newWidget: Widget = {
+      ...partial,
       id: crypto.randomUUID(),
-      type,
-      loanSubmissionId: '',
       order: widgets.length,
     };
     await save([...widgets, newWidget]);
@@ -29,13 +30,7 @@ export function DashboardPage() {
     await save(widgets.filter((w) => w.id !== id));
   };
 
-  const handleLoanChange = async (widgetId: string, loanId: string) => {
-    await save(
-      widgets.map((w) => (w.id === widgetId ? { ...w, loanSubmissionId: loanId } : w))
-    );
-  };
-
-  if (loadingWidgets || loadingLoans) {
+  if (loadingWidgets || loadingLoans || loadingTemplates) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-8">
         <div className="flex items-center justify-center h-64">
@@ -49,10 +44,7 @@ export function DashboardPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <Button onClick={() => setAddOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Widget
-        </Button>
+        <Button onClick={() => setDrawerOpen(true)}>Add Widget</Button>
       </div>
 
       {widgets.length === 0 ? (
@@ -66,14 +58,20 @@ export function DashboardPage() {
               key={w.id}
               widget={w}
               loans={loans}
-              onLoanChange={(loanId) => handleLoanChange(w.id, loanId)}
+              templateMap={templateMap}
               onRemove={() => handleRemove(w.id)}
             />
           ))}
         </div>
       )}
 
-      <AddWidgetModal open={addOpen} onOpenChange={setAddOpen} onAdd={handleAdd} />
+      <AddWidgetDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        onAdd={handleAdd}
+        loans={loans}
+        templateMap={templateMap}
+      />
     </div>
   );
 }

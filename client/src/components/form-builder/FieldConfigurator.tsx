@@ -34,37 +34,49 @@ export function FieldConfigurator({
   };
 
   return (
-    <div className="flex items-start gap-2 p-3 rounded-md bg-secondary/50 border border-border">
-      <div className="flex-1 space-y-2">
-        <div className="flex gap-2">
-          <Input
-            placeholder="Field name"
-            value={field.fieldName}
-            onChange={(e) => handleNameChange(e.target.value)}
-            className="flex-1"
-          />
-          <FieldTypeSelector value={field.fieldType} onChange={handleTypeChange} />
+    <div className="rounded-md border border-border p-3">
+      {/* Row 1: Name | Type | Actions */}
+      <div className="grid grid-cols-[1fr_130px_auto] gap-2 items-center">
+        <Input
+          placeholder="Field name"
+          value={field.fieldName}
+          onChange={(e) => handleNameChange(e.target.value)}
+        />
+        <FieldTypeSelector value={field.fieldType} onChange={handleTypeChange} />
+        <div className="flex items-center gap-0.5">
+          <Button variant="ghost" size="icon" onClick={onMoveUp} disabled={isFirst} aria-label="Move up">
+            <ArrowUp className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={onMoveDown} disabled={isLast} aria-label="Move down">
+            <ArrowDown className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={onRemove} aria-label="Remove" className="text-destructive">
+            <Trash2 className="h-4 w-4" />
+          </Button>
         </div>
+      </div>
 
-        <div className="flex items-center gap-4">
-          <Input
-            placeholder="Default value"
-            value={field.defaultValue ?? ''}
-            onChange={(e) => onChange({ ...field, defaultValue: e.target.value })}
-            className="flex-1"
+      {/* Row 2: Default value | Required */}
+      <div className="grid grid-cols-[1fr_auto] gap-2 items-center mt-2">
+        <Input
+          placeholder="Default value"
+          value={field.defaultValue ?? ''}
+          onChange={(e) => onChange({ ...field, defaultValue: e.target.value })}
+        />
+        <label className="flex items-center gap-2 text-sm text-muted-foreground whitespace-nowrap cursor-pointer">
+          <Checkbox
+            checked={field.required}
+            onCheckedChange={(checked) =>
+              onChange({ ...field, required: checked === true })
+            }
           />
-          <label className="flex items-center gap-2 text-sm text-muted-foreground whitespace-nowrap">
-            <Checkbox
-              checked={field.required}
-              onCheckedChange={(checked) =>
-                onChange({ ...field, required: checked === true })
-              }
-            />
-            Required
-          </label>
-        </div>
+          Required
+        </label>
+      </div>
 
-        {field.fieldType === 'select' && (
+      {/* Row 3 (conditional): Select options */}
+      {field.fieldType === 'select' && (
+        <div className="mt-2">
           <Input
             placeholder="Options (comma-separated)"
             value={field.options.join(', ')}
@@ -75,20 +87,8 @@ export function FieldConfigurator({
               })
             }
           />
-        )}
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <Button variant="ghost" size="icon" onClick={onMoveUp} disabled={isFirst} className="h-7 w-7">
-          <ArrowUp className="h-3 w-3" />
-        </Button>
-        <Button variant="ghost" size="icon" onClick={onMoveDown} disabled={isLast} className="h-7 w-7">
-          <ArrowDown className="h-3 w-3" />
-        </Button>
-        <Button variant="ghost" size="icon" onClick={onRemove} className="h-7 w-7 text-destructive">
-          <Trash2 className="h-3 w-3" />
-        </Button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

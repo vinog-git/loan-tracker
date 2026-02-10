@@ -8,9 +8,10 @@ async function validateWidgets(widgets: any[]) {
   if (!Array.isArray(widgets)) return 'widgets must be an array';
   for (const w of widgets) {
     if (!w.id || !w.type) return 'Each widget must have id and type';
-    if (!w.loanSubmissionId) return 'Each widget must have a loanSubmissionId';
-    const exists = await LoanSubmission.findById(w.loanSubmissionId);
-    if (!exists) return `LoanSubmission not found: ${w.loanSubmissionId}`;
+    if (w.loanSubmissionId) {
+      const exists = await LoanSubmission.findById(w.loanSubmissionId);
+      if (!exists) return `LoanSubmission not found: ${w.loanSubmissionId}`;
+    }
   }
   return null;
 }

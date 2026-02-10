@@ -4,6 +4,10 @@ export interface IWidget {
   id: string;
   type: string;
   loanSubmissionId: mongoose.Types.ObjectId;
+  chartType: string;
+  xAxisField: string;
+  dataFields: string[];
+  tooltipFields: string[];
   order: number;
 }
 
@@ -18,7 +22,11 @@ const WidgetSchema = new Schema<IWidget>(
   {
     id: { type: String, required: true },
     type: { type: String, required: true },
-    loanSubmissionId: { type: Schema.Types.ObjectId, ref: 'LoanSubmission', required: true },
+    loanSubmissionId: { type: Schema.Types.ObjectId, ref: 'LoanSubmission' },
+    chartType: { type: String, enum: ['line', 'bar', 'stacked-bar'], default: 'line' },
+    xAxisField: { type: String, default: 'month' },
+    dataFields: { type: [String], default: ['emi', 'principal', 'interest'] },
+    tooltipFields: { type: [String], default: [] },
     order: { type: Number, default: 0 },
   },
   { _id: false }

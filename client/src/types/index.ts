@@ -15,6 +15,7 @@ export interface FormTemplate {
   name: string;
   description: string;
   fields: FormField[];
+  cardFields: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -28,10 +29,16 @@ export interface LoanSubmission {
   updatedAt: number;
 }
 
+export type ChartType = 'line' | 'bar' | 'stacked-bar';
+
 export interface Widget {
   id: string;
   type: string;
   loanSubmissionId: string;
+  chartType: ChartType;
+  xAxisField: string;
+  dataFields: string[];
+  tooltipFields: string[];
   order: number;
 }
 

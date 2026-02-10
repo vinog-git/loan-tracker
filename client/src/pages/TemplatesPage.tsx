@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Pencil, Trash2, FileText } from 'lucide-react';
+import { Pencil, Trash2, FileText, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogBody,
+} from '@/components/ui/dialog';
 import { Spinner } from '@/components/Spinner';
 import { FormBuilderModal } from '@/components/form-builder/FormBuilderModal';
+import { DynamicForm } from '@/components/form-renderer/DynamicForm';
 import { useTemplates } from '@/hooks/useTemplates';
 import type { FormTemplate } from '@/types';
 
@@ -12,6 +20,7 @@ export function TemplatesPage() {
   const { templates, loading, create, update, remove } = useTemplates();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<FormTemplate | null>(null);
+  const [previewing, setPreviewing] = useState<FormTemplate | null>(null);
 
   const handleNew = () => {
     setEditing(null);
@@ -53,10 +62,7 @@ export function TemplatesPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">Templates</h1>
-        <Button onClick={handleNew}>
-          <Plus className="h-4 w-4 mr-2" />
-          New Template
-        </Button>
+        <Button onClick={handleNew}>New Template</Button>
       </div>
 
       {templates.length === 0 ? (
@@ -79,16 +85,17 @@ export function TemplatesPage() {
                 </p>
               </CardContent>
               <CardFooter className="gap-2">
-                <Button asChild size="sm">
+                <Button asChild variant="outline" size="sm">
                   <Link to={`/templates/${t._id}`}>Use</Link>
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => handleEdit(t)}>
-                  <Pencil className="h-3 w-3 mr-1" />
-                  Edit
+                <Button variant="outline" size="icon" onClick={() => setPreviewing(t)} aria-label="Preview">
+                  <Eye className="h-4 w-4" />
                 </Button>
-                <Button variant="destructive" size="sm" onClick={() => handleDelete(t._id)}>
-                  <Trash2 className="h-3 w-3 mr-1" />
-                  Delete
+                <Button variant="outline" size="icon" onClick={() => handleEdit(t)} aria-label="Edit">
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button variant="destructive" size="icon" onClick={() => handleDelete(t._id)} aria-label="Delete">
+                  <Trash2 className="h-4 w-4" />
                 </Button>
               </CardFooter>
             </Card>
@@ -102,6 +109,17 @@ export function TemplatesPage() {
         onSave={handleSave}
         template={editing}
       />
+
+      <Dialog open={!!previewing} onOpenChange={(open) => { if (!open) setPreviewing(null); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{previewing?.name}</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="py-2">
+            {previewing && <DynamicForm template={previewing} preview />}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

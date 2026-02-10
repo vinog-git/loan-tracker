@@ -14,6 +14,7 @@ export interface IFormTemplate extends Document {
   name: string;
   description: string;
   fields: IFormField[];
+  cardFields: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -39,6 +40,7 @@ const FormTemplateSchema = new Schema<IFormTemplate>({
   name: { type: String, required: true },
   description: { type: String, default: '' },
   fields: { type: [FormFieldSchema], required: true },
+  cardFields: { type: [String], default: [] },
   createdAt: { type: Number, default: () => Date.now() },
   updatedAt: { type: Number, default: () => Date.now() },
 });
