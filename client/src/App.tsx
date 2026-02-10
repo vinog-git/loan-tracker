@@ -12,7 +12,7 @@ function App() {
       <div className="min-h-screen bg-background text-foreground">
         <Navbar />
         <Routes>
-          <Route path="/" element={<Navigate to="/templates" replace />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/templates" element={<TemplatesPage />} />
           <Route path="/templates/:id" element={<FormPage />} />
           <Route path="/submissions" element={<SubmissionsPage />} />

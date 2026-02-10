@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash2, FileText, Eye, Pencil, Info } from 'lucide-react';
+import { Trash2, FileText, Eye, Pencil, Copy, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import {
@@ -17,10 +17,11 @@ import { useTemplates } from '@/hooks/useTemplates';
 import type { LoanSubmission } from '@/types';
 
 export function SubmissionsPage() {
-  const { loans, loading: loansLoading, update, remove } = useAllLoans();
+  const { loans, loading: loansLoading, create, update, remove } = useAllLoans();
   const { templates, loading: templatesLoading } = useTemplates();
   const [viewing, setViewing] = useState<LoanSubmission | null>(null);
   const [editing, setEditing] = useState<LoanSubmission | null>(null);
+  const [cloning, setCloning] = useState<LoanSubmission | null>(null);
 
   const loading = loansLoading || templatesLoading;
 
@@ -36,6 +37,16 @@ export function SubmissionsPage() {
     if (!editing) return;
     await update(editing._id, { ...editing, name, values });
     setEditing(null);
+  };
+
+  const handleClone = (loan: LoanSubmission) => {
+    setCloning({ ...loan, name: `Copy of ${loan.name}` });
+  };
+
+  const handleCloneSave = async (name: string, values: Record<string, any>) => {
+    if (!cloning) return;
+    await create({ templateId: cloning.templateId, name, values });
+    setCloning(null);
   };
 
   if (loading) {
@@ -116,6 +127,9 @@ export function SubmissionsPage() {
                   <Button variant="outline" size="icon" onClick={() => setEditing(loan)} aria-label="Edit">
                     <Pencil className="h-4 w-4" />
                   </Button>
+                  <Button variant="outline" size="icon" onClick={() => handleClone(loan)} aria-label="Clone">
+                    <Copy className="h-4 w-4" />
+                  </Button>
                   <Button variant="destructive" size="icon" onClick={() => handleDelete(loan._id)} aria-label="Delete">
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -164,6 +178,28 @@ export function SubmissionsPage() {
               />
             )}
             {editing && !templateMap.get(editing.templateId) && (
+              <p className="text-sm text-muted-foreground">Template no longer available.</p>
+            )}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+
+      {/* Clone Dialog */}
+      <Dialog open={!!cloning} onOpenChange={(open) => { if (!open) setCloning(null); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Clone Submission</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="py-2">
+            {cloning && templateMap.get(cloning.templateId) && (
+              <DynamicForm
+                template={templateMap.get(cloning.templateId)!}
+                initialValues={cloning.values}
+                initialName={cloning.name}
+                onSave={handleCloneSave}
+              />
+            )}
+            {cloning && !templateMap.get(cloning.templateId) && (
               <p className="text-sm text-muted-foreground">Template no longer available.</p>
             )}
           </DialogBody>

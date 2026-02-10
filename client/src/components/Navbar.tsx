@@ -5,13 +5,14 @@ import { cn } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
 
 const links = [
+  { to: '/dashboard', label: 'Dashboard' },
   { to: '/templates', label: 'Templates' },
   { to: '/submissions', label: 'Submissions' },
   { to: '/compare', label: 'Compare Loans' },
-  { to: '/dashboard', label: 'Dashboard' },
 ];
 
 function isActive(pathname: string, to: string) {
+  if (to === '/dashboard') return pathname === '/' || pathname === '/dashboard';
   if (to === '/templates') return pathname === '/templates' || pathname.startsWith('/templates/');
   return pathname === to;
 }
@@ -33,7 +34,7 @@ export function Navbar() {
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
-            <Link to="/templates" className="text-primary font-semibold text-lg tracking-tight">
+            <Link to="/dashboard" className="text-primary font-semibold text-lg tracking-tight">
               LoanApp
             </Link>
           </div>

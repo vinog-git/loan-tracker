@@ -13,6 +13,7 @@ export function DashboardPage() {
   const { loans, loading: loadingLoans } = useAllLoans();
   const { templates, loading: loadingTemplates } = useTemplates();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingWidget, setEditingWidget] = useState<Widget | null>(null);
 
   const widgets = config?.widgets || [];
   const templateMap = new Map(templates.map((t) => [t._id, t]));
@@ -26,8 +27,22 @@ export function DashboardPage() {
     await save([...widgets, newWidget]);
   };
 
+  const handleEdit = async (updated: Widget) => {
+    await save(widgets.map((w) => (w.id === updated.id ? updated : w)));
+  };
+
   const handleRemove = async (id: string) => {
     await save(widgets.filter((w) => w.id !== id));
+  };
+
+  const openAdd = () => {
+    setEditingWidget(null);
+    setDrawerOpen(true);
+  };
+
+  const openEdit = (widget: Widget) => {
+    setEditingWidget(widget);
+    setDrawerOpen(true);
   };
 
   if (loadingWidgets || loadingLoans || loadingTemplates) {
@@ -44,7 +59,7 @@ export function DashboardPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <Button onClick={() => setDrawerOpen(true)}>Add Widget</Button>
+        <Button onClick={openAdd}>Add Widget</Button>
       </div>
 
       {widgets.length === 0 ? (
@@ -52,7 +67,7 @@ export function DashboardPage() {
           <p>No widgets yet. Click "Add Widget" to get started.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6">
           {widgets.map((w) => (
             <WidgetContainer
               key={w.id}
@@ -60,6 +75,7 @@ export function DashboardPage() {
               loans={loans}
               templateMap={templateMap}
               onRemove={() => handleRemove(w.id)}
+              onEdit={() => openEdit(w)}
             />
           ))}
         </div>
@@ -69,6 +85,8 @@ export function DashboardPage() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         onAdd={handleAdd}
+        onEdit={handleEdit}
+        editWidget={editingWidget}
         loans={loans}
         templateMap={templateMap}
       />

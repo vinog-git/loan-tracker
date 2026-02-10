@@ -31,14 +31,23 @@ export interface LoanSubmission {
 
 export type ChartType = 'line' | 'bar' | 'stacked-bar';
 
+export interface WidgetFieldMappings {
+  loanAmount?: string;
+  interestRate?: string;
+  emi?: string;
+  endDate?: string;
+  unpaidInstallments?: string;
+}
+
 export interface Widget {
   id: string;
   type: string;
-  loanSubmissionId: string;
+  loanSubmissionIds: string[];
   chartType: ChartType;
   xAxisField: string;
   dataFields: string[];
   tooltipFields: string[];
+  fieldMappings?: WidgetFieldMappings;
   order: number;
 }
 

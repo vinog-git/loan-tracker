@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TenurePlotWidget } from './TenurePlotWidget';
@@ -9,18 +9,20 @@ interface WidgetContainerProps {
   loans: LoanSubmission[];
   templateMap: Map<string, FormTemplate>;
   onRemove: () => void;
+  onEdit: () => void;
 }
 
 const WIDGET_LABELS: Record<string, string> = {
   'tenure-plot': 'Tenure Plot',
 };
 
-export function WidgetContainer({ widget, loans, templateMap, onRemove }: WidgetContainerProps) {
-  const selectedLoan = loans.find((l) => l._id === widget.loanSubmissionId);
-  const template = selectedLoan ? templateMap.get(selectedLoan.templateId) : null;
+export function WidgetContainer({ widget, loans, templateMap, onRemove, onEdit }: WidgetContainerProps) {
+  const selectedLoans = loans.filter((l) => widget.loanSubmissionIds.includes(l._id));
+  const firstLoan = selectedLoans[0];
+  const template = firstLoan ? templateMap.get(firstLoan.templateId) : null;
 
   const renderWidget = () => {
-    if (!selectedLoan) {
+    if (selectedLoans.length === 0) {
       return (
         <p className="text-sm text-muted-foreground text-center py-8">
           Submission not found.
@@ -32,11 +34,12 @@ export function WidgetContainer({ widget, loans, templateMap, onRemove }: Widget
       case 'tenure-plot':
         return (
           <TenurePlotWidget
-            loan={selectedLoan}
+            loans={selectedLoans}
             chartType={widget.chartType || 'line'}
             xAxisField={widget.xAxisField || 'month'}
             dataFields={widget.dataFields || ['emi', 'principal', 'interest']}
             tooltipFields={widget.tooltipFields || []}
+            fieldMappings={widget.fieldMappings}
             template={template}
           />
         );
@@ -52,13 +55,20 @@ export function WidgetContainer({ widget, loans, templateMap, onRemove }: Widget
           <CardTitle className="text-sm font-medium">
             {WIDGET_LABELS[widget.type] || widget.type}
           </CardTitle>
-          {selectedLoan && (
-            <p className="text-xs text-muted-foreground">{selectedLoan.name}</p>
+          {selectedLoans.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {selectedLoans.map((l) => l.name).join(', ')}
+            </p>
           )}
         </div>
-        <Button variant="destructive" size="icon" className="h-7 w-7" onClick={onRemove} aria-label="Delete">
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button variant="outline" size="icon" className="h-7 w-7" onClick={onEdit} aria-label="Edit">
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button variant="destructive" size="icon" className="h-7 w-7" onClick={onRemove} aria-label="Delete">
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
         {renderWidget()}

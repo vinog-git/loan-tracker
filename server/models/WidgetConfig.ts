@@ -1,13 +1,22 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export interface IWidgetFieldMappings {
+  loanAmount?: string;
+  interestRate?: string;
+  emi?: string;
+  endDate?: string;
+  unpaidInstallments?: string;
+}
+
 export interface IWidget {
   id: string;
   type: string;
-  loanSubmissionId: mongoose.Types.ObjectId;
+  loanSubmissionIds: mongoose.Types.ObjectId[];
   chartType: string;
   xAxisField: string;
   dataFields: string[];
   tooltipFields: string[];
+  fieldMappings?: IWidgetFieldMappings;
   order: number;
 }
 
@@ -22,11 +31,21 @@ const WidgetSchema = new Schema<IWidget>(
   {
     id: { type: String, required: true },
     type: { type: String, required: true },
-    loanSubmissionId: { type: Schema.Types.ObjectId, ref: 'LoanSubmission' },
+    loanSubmissionIds: [{ type: Schema.Types.ObjectId, ref: 'LoanSubmission' }],
     chartType: { type: String, enum: ['line', 'bar', 'stacked-bar'], default: 'line' },
     xAxisField: { type: String, default: 'month' },
     dataFields: { type: [String], default: ['emi', 'principal', 'interest'] },
     tooltipFields: { type: [String], default: [] },
+    fieldMappings: {
+      type: {
+        loanAmount: { type: String },
+        interestRate: { type: String },
+        emi: { type: String },
+        endDate: { type: String },
+        unpaidInstallments: { type: String },
+      },
+      default: undefined,
+    },
     order: { type: Number, default: 0 },
   },
   { _id: false }
