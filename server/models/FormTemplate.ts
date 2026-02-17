@@ -10,11 +10,19 @@ export interface IFormField {
   order: number;
 }
 
+export interface IEMIMappings {
+  principalOutstanding?: string;
+  interestRate?: string;
+  unpaidInstallments?: string;
+  emi?: string;
+}
+
 export interface IFormTemplate extends Document {
   name: string;
   description: string;
   fields: IFormField[];
   cardFields: string[];
+  emiMappings: IEMIMappings;
   createdAt: number;
   updatedAt: number;
 }
@@ -41,6 +49,15 @@ const FormTemplateSchema = new Schema<IFormTemplate>({
   description: { type: String, default: '' },
   fields: { type: [FormFieldSchema], required: true },
   cardFields: { type: [String], default: [] },
+  emiMappings: {
+    type: {
+      principalOutstanding: { type: String },
+      interestRate: { type: String },
+      unpaidInstallments: { type: String },
+      emi: { type: String },
+    },
+    default: {},
+  },
   createdAt: { type: Number, default: () => Date.now() },
   updatedAt: { type: Number, default: () => Date.now() },
 });

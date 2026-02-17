@@ -80,12 +80,12 @@ export function FormPage() {
           {loans.map((loan) => (
             <Card key={loan._id} className="bg-card">
               <CardContent className="flex items-center justify-between py-4">
-                <Link to={`/templates/${id}/loans/${loan._id}`}>
+                <div>
                   <p className="text-base font-medium">{loan.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {new Date(loan.createdAt).toLocaleString()}
                   </p>
-                </Link>
+                </div>
                 <Button
                   variant="destructive"
                   size="icon"

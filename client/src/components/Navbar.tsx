@@ -6,9 +6,8 @@ import { useTheme } from '@/hooks/useTheme';
 
 const links = [
   { to: '/dashboard', label: 'Dashboard' },
-  { to: '/templates', label: 'Templates' },
   { to: '/submissions', label: 'Submissions' },
-  { to: '/compare', label: 'Compare Loans' },
+  { to: '/templates', label: 'Templates' },
 ];
 
 function isActive(pathname: string, to: string) {

@@ -10,12 +10,20 @@ export interface FormField {
   order: number;
 }
 
+export interface EMIMappings {
+  principalOutstanding?: string;
+  interestRate?: string;
+  unpaidInstallments?: string;
+  emi?: string;
+}
+
 export interface FormTemplate {
   _id: string;
   name: string;
   description: string;
   fields: FormField[];
   cardFields: string[];
+  emiMappings?: EMIMappings;
   createdAt: number;
   updatedAt: number;
 }

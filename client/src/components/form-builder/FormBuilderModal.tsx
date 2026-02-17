@@ -11,8 +11,15 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { FieldList } from './FieldList';
-import type { FormTemplate, FormField } from '@/types';
+import type { FormTemplate, FormField, EMIMappings } from '@/types';
 
 interface FormBuilderModalProps {
   open: boolean;
@@ -26,6 +33,7 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
   const [description, setDescription] = useState('');
   const [fields, setFields] = useState<FormField[]>([]);
   const [cardFields, setCardFields] = useState<string[]>([]);
+  const [emiMappings, setEmiMappings] = useState<EMIMappings>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,11 +43,13 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
       setDescription(template.description);
       setFields([...template.fields]);
       setCardFields([...(template.cardFields || [])]);
+      setEmiMappings(template.emiMappings ? { ...template.emiMappings } : {});
     } else {
       setName('');
       setDescription('');
       setFields([]);
       setCardFields([]);
+      setEmiMappings({});
     }
     setError(null);
   }, [template, open]);
@@ -64,11 +74,18 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
     setError(null);
     try {
       const validFieldKeys = new Set(fields.map((f) => f.fieldKey));
+      const cleanedEmiMappings: EMIMappings = {};
+      for (const [k, v] of Object.entries(emiMappings)) {
+        if (v && validFieldKeys.has(v)) {
+          (cleanedEmiMappings as any)[k] = v;
+        }
+      }
       await onSave({
         name: name.trim(),
         description: description.trim(),
         fields: fields.map((f, i) => ({ ...f, order: i })),
         cardFields: cardFields.filter((k) => validFieldKeys.has(k)),
+        emiMappings: cleanedEmiMappings,
       });
     } catch (err: any) {
       setError(err.message);
@@ -119,6 +136,54 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
                         }}
                       />
                       <span className="text-sm">{f.fieldName || f.fieldKey}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {fields.length > 0 && (
+            <div className="space-y-2">
+              <Label>EMI Field Mappings</Label>
+              <p className="text-xs text-muted-foreground">Map template fields to EMI calculation inputs.</p>
+              <div className="grid grid-cols-2 gap-4">
+                {([
+                  { key: 'principalOutstanding' as const, label: 'Principal Outstanding', types: ['currency', 'number'] },
+                  { key: 'interestRate' as const, label: 'Interest Rate (ROI)', types: ['number'] },
+                  { key: 'unpaidInstallments' as const, label: 'Unpaid Installments', types: ['number'] },
+                  { key: 'emi' as const, label: 'EMI', types: ['currency', 'number'] },
+                ] as const).map(({ key, label, types }) => {
+                  const options = fields.filter((f) => f.fieldKey && types.includes(f.fieldType));
+                  return (
+                    <div key={key} className="space-y-1">
+                      <span className="text-xs text-muted-foreground">{label}</span>
+                      <Select
+                        value={emiMappings[key] || '__none__'}
+                        onValueChange={(v) =>
+                          setEmiMappings((prev) => {
+                            const next = { ...prev };
+                            if (v === '__none__') {
+                              delete next[key];
+                            } else {
+                              next[key] = v;
+                            }
+                            return next;
+                          })
+                        }
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="None" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">None</SelectItem>
+                          {options.map((f) => (
+                            <SelectItem key={f.fieldKey} value={f.fieldKey}>
+                              {f.fieldName || f.fieldKey}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   );
                 })}

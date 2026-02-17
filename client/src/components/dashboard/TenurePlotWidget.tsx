@@ -8,7 +8,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
 } from 'recharts';
 import type { LoanSubmission, FormTemplate, ChartType, WidgetFieldMappings } from '@/types';
@@ -27,7 +26,7 @@ function getCSSVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-const COLORS = ['#e65100', '#4caf50', '#d32f2f', '#2196f3', '#ff9800', '#9c27b0', '#00bcd4', '#795548'];
+const COLORS = ['#e65100', '#00bfa5', '#d32f2f', '#2979ff', '#fdd835', '#aa00ff', '#00e5ff', '#ff6d00', '#76ff03', '#f50057'];
 
 function formatMonth(date: Date): string {
   return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
@@ -404,7 +403,7 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
 
   const renderDataElements = () => {
     if (chartType === 'line') {
-      return seriesKeys.map((s) => (
+      return seriesKeys.map((s, i) => (
         <Line
           key={s.dataKey}
           type="monotone"
@@ -414,6 +413,18 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
           strokeWidth={2}
           dot={false}
           connectNulls={false}
+          label={
+            i === 0 || seriesKeys.length > 1
+              ? ({ x, y, index }: any) => {
+                  if (index !== 0) return null;
+                  return (
+                    <text x={x + 4} y={y - 8} fill={s.color} fontSize={11} fontWeight={500}>
+                      {s.name}
+                    </text>
+                  );
+                }
+              : undefined
+          }
         />
       ));
     }
@@ -438,7 +449,6 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
         <XAxis dataKey="xLabel" stroke={colors.axis} fontSize={12} />
         <YAxis stroke={colors.axis} fontSize={12} tickFormatter={formatCompactINR} />
         <Tooltip content={<CustomTooltip />} />
-        <Legend />
         {renderDataElements()}
       </ChartComponent>
     </ResponsiveContainer>

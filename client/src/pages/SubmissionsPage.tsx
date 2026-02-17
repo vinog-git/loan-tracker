@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Trash2, FileText, Eye, Pencil, Copy, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
@@ -19,7 +20,6 @@ import type { LoanSubmission } from '@/types';
 export function SubmissionsPage() {
   const { loans, loading: loansLoading, create, update, remove } = useAllLoans();
   const { templates, loading: templatesLoading } = useTemplates();
-  const [viewing, setViewing] = useState<LoanSubmission | null>(null);
   const [editing, setEditing] = useState<LoanSubmission | null>(null);
   const [cloning, setCloning] = useState<LoanSubmission | null>(null);
 
@@ -121,8 +121,10 @@ export function SubmissionsPage() {
                   )}
                 </CardContent>
                 <CardFooter className="gap-2">
-                  <Button variant="outline" size="icon" onClick={() => setViewing(loan)} aria-label="View">
-                    <Eye className="h-4 w-4" />
+                  <Button asChild variant="outline" size="icon" aria-label="View">
+                    <Link to={`/loans/${loan._id}`}>
+                      <Eye className="h-4 w-4" />
+                    </Link>
                   </Button>
                   <Button variant="outline" size="icon" onClick={() => setEditing(loan)} aria-label="Edit">
                     <Pencil className="h-4 w-4" />
@@ -139,28 +141,6 @@ export function SubmissionsPage() {
           })}
         </div>
       )}
-
-      {/* View Dialog */}
-      <Dialog open={!!viewing} onOpenChange={(open) => { if (!open) setViewing(null); }}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{viewing?.name}</DialogTitle>
-          </DialogHeader>
-          <DialogBody className="py-2">
-            {viewing && templateMap.get(viewing.templateId) && (
-              <DynamicForm
-                template={templateMap.get(viewing.templateId)!}
-                initialValues={viewing.values}
-                initialName={viewing.name}
-                readOnly
-              />
-            )}
-            {viewing && !templateMap.get(viewing.templateId) && (
-              <p className="text-sm text-muted-foreground">Template no longer available.</p>
-            )}
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={!!editing} onOpenChange={(open) => { if (!open) setEditing(null); }}>
