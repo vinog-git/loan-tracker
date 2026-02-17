@@ -14,6 +14,7 @@ async function validateSubmission(body: any) {
   const validKeys = new Set(template.fields.map((f) => f.fieldKey));
   const valueKeys = Object.keys(body.values || {});
   for (const key of valueKeys) {
+    if (key.startsWith('_')) continue;
     if (!validKeys.has(key)) {
       return `Unknown field key: ${key}`;
     }

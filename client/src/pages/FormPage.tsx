@@ -80,20 +80,21 @@ export function FormPage() {
           {loans.map((loan) => (
             <Card key={loan._id} className="bg-card">
               <CardContent className="flex items-center justify-between py-4">
-                <div>
+                <Link to={`/templates/${id}/loans/${loan._id}`}>
                   <p className="text-base font-medium">{loan.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {new Date(loan.createdAt).toLocaleString()}
                   </p>
-                </div>
+                </Link>
                 <Button
                   variant="destructive"
-                  size="sm"
+                  size="icon"
+                  aria-label="Delete"
                   onClick={() => {
                     if (confirm('Delete this submission?')) remove(loan._id);
                   }}
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2 className="h-4 w-4" />
                 </Button>
               </CardContent>
             </Card>
