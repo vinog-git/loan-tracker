@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:3001/api';
+const BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export async function login(username: string, password: string): Promise<{ accessToken: string; refreshToken: string }> {
   const res = await fetch(`${BASE_URL}/auth/login`, {

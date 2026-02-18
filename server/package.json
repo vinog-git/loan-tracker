@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch index.ts",
+    "build": "cd ../client && npm run build",
     "start": "tsx index.ts"
   },
   "dependencies": {

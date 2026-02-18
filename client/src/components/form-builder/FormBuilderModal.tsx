@@ -156,7 +156,7 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
                   { key: 'color' as const, label: 'Chart Color', types: ['color'] },
                   { key: 'label' as const, label: 'Chart Label', types: ['text', 'select'] },
                 ] as const).map(({ key, label, types }) => {
-                  const options = fields.filter((f) => f.fieldKey && types.includes(f.fieldType));
+                  const options = fields.filter((f) => f.fieldKey && (types as readonly string[]).includes(f.fieldType));
                   return (
                     <div key={key} className="space-y-1">
                       <span className="text-xs text-muted-foreground">{label}</span>
