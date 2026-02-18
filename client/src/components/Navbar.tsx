@@ -38,7 +38,7 @@ export function Navbar() {
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
             <Link to="/dashboard" className="text-primary font-semibold text-lg tracking-tight">
-              LoanApp
+              Loan Tracker+
             </Link>
           </div>
 

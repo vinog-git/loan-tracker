@@ -22,7 +22,7 @@ function AppLayout() {
         <Route path="/" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
         <Route path="/templates" element={<ProtectedRoute><TemplatesPage /></ProtectedRoute>} />
         <Route path="/templates/:id" element={<ProtectedRoute><FormPage /></ProtectedRoute>} />
-        <Route path="/loans/:id" element={<ProtectedRoute><LoanPage /></ProtectedRoute>} />
+        <Route path="/templates/:templateId/loans/:loanId" element={<ProtectedRoute><LoanPage /></ProtectedRoute>} />
         <Route path="/submissions" element={<ProtectedRoute><SubmissionsPage /></ProtectedRoute>} />
         <Route path="/projections" element={<ProtectedRoute><ProjectionsPage /></ProtectedRoute>} />
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />

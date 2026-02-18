@@ -6,26 +6,26 @@ import User from '../models/User.js';
 const router = Router();
 
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    res.status(400).json({ error: 'Email and password are required' });
+  const { username, password } = req.body;
+  if (!username || !password) {
+    res.status(400).json({ error: 'Username and password are required' });
     return;
   }
 
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ username });
   if (!user) {
-    res.status(401).json({ error: 'Invalid email or password' });
+    res.status(401).json({ error: 'Invalid username or password' });
     return;
   }
 
   const valid = await bcrypt.compare(password, user.password);
   if (!valid) {
-    res.status(401).json({ error: 'Invalid email or password' });
+    res.status(401).json({ error: 'Invalid username or password' });
     return;
   }
 
-  const accessToken = jwt.sign({ email: user.email }, process.env.JWT_SECRET!, { expiresIn: '1h' });
-  const refreshToken = jwt.sign({ email: user.email }, process.env.JWT_REFRESH_SECRET!, { expiresIn: '7d' });
+  const accessToken = jwt.sign({ username: user.username }, process.env.JWT_SECRET!, { expiresIn: '1h' });
+  const refreshToken = jwt.sign({ username: user.username }, process.env.JWT_REFRESH_SECRET!, { expiresIn: '7d' });
 
   res.json({ accessToken, refreshToken });
 });
@@ -38,10 +38,10 @@ router.post('/refresh', async (req, res) => {
   }
 
   try {
-    const payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!) as { email: string };
+    const payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!) as { username: string };
 
-    const accessToken = jwt.sign({ email: payload.email }, process.env.JWT_SECRET!, { expiresIn: '1h' });
-    const newRefreshToken = jwt.sign({ email: payload.email }, process.env.JWT_REFRESH_SECRET!, { expiresIn: '7d' });
+    const accessToken = jwt.sign({ username: payload.username }, process.env.JWT_SECRET!, { expiresIn: '1h' });
+    const newRefreshToken = jwt.sign({ username: payload.username }, process.env.JWT_REFRESH_SECRET!, { expiresIn: '7d' });
 
     res.json({ accessToken, refreshToken: newRefreshToken });
   } catch {

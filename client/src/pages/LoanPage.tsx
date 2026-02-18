@@ -97,7 +97,7 @@ function formatShortMonth(date: Date): string {
 }
 
 export function LoanPage() {
-  const { id } = useParams<{ id: string }>();
+  const { templateId, loanId } = useParams<{ templateId: string; loanId: string }>();
   const [template, setTemplate] = useState<FormTemplate | null>(null);
   const [loan, setLoan] = useState<LoanSubmission | null>(null);
   const [loading, setLoading] = useState(true);
@@ -117,16 +117,15 @@ export function LoanPage() {
   const [projAmount, setProjAmount] = useState('');
 
   useEffect(() => {
-    if (!id) return;
+    if (!templateId || !loanId) return;
     setLoading(true);
-    getLoan(id)
-      .then((l) => {
+    Promise.all([getTemplate(templateId), getLoan(loanId)])
+      .then(([t, l]) => {
+        setTemplate(t);
         setLoan(l);
-        return getTemplate(l.templateId);
       })
-      .then(setTemplate)
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [templateId, loanId]);
 
   const mappings = template?.emiMappings;
   const hasMappings = mappings?.principalOutstanding

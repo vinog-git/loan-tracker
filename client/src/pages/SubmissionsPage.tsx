@@ -131,7 +131,7 @@ export function SubmissionsPage() {
                 </CardContent>
                 <CardFooter className="gap-2">
                   <Button asChild variant="outline" size="icon" aria-label="View">
-                    <Link to={`/loans/${loan._id}`}>
+                    <Link to={`/templates/${loan.templateId}/loans/${loan._id}`}>
                       <Eye className="h-4 w-4" />
                     </Link>
                   </Button>

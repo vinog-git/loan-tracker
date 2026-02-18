@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -17,7 +17,7 @@ export function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      await login(email, password);
+      await login(username, password);
       navigate('/dashboard', { replace: true });
     } catch (err: any) {
       setError(err.message || 'Login failed');
@@ -30,15 +30,15 @@ export function LoginPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="max-w-sm mx-auto mt-24">
         <div className="rounded-lg border border-border bg-card p-6 space-y-6">
-          <h1 className="text-2xl font-semibold text-center text-primary">LoanApp</h1>
+          <h1 className="text-2xl font-semibold text-center text-primary">Loan Tracker+</h1>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label htmlFor="email" className="text-sm text-muted-foreground">Email</label>
+              <label htmlFor="username" className="text-sm text-muted-foreground">Username</label>
               <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                id="username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 required
               />
             </div>

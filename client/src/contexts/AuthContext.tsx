@@ -5,7 +5,7 @@ import { setTokens, clearTokens, getAccessToken } from '@/api/client';
 interface AuthContextValue {
   isAuthenticated: boolean;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -21,8 +21,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, []);
 
-  async function login(email: string, password: string) {
-    const data = await loginApi(email, password);
+  async function login(username: string, password: string) {
+    const data = await loginApi(username, password);
     setTokens(data.accessToken, data.refreshToken);
     setIsAuthenticated(true);
   }

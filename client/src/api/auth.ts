@@ -1,10 +1,10 @@
 const BASE_URL = 'http://localhost:3001/api';
 
-export async function login(email: string, password: string): Promise<{ accessToken: string; refreshToken: string }> {
+export async function login(username: string, password: string): Promise<{ accessToken: string; refreshToken: string }> {
   const res = await fetch(`${BASE_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ username, password }),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
