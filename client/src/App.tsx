@@ -1,5 +1,8 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { Navbar } from '@/components/Navbar';
+import { LoginPage } from '@/pages/LoginPage';
 import { TemplatesPage } from '@/pages/TemplatesPage';
 import { FormPage } from '@/pages/FormPage';
 import { DashboardPage } from '@/pages/DashboardPage';
@@ -7,21 +10,33 @@ import { SubmissionsPage } from '@/pages/SubmissionsPage';
 import { LoanPage } from '@/pages/LoanPage';
 import { ProjectionsPage } from '@/pages/ProjectionsPage';
 
+function AppLayout() {
+  const location = useLocation();
+  const isLogin = location.pathname === '/login';
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      {!isLogin && <Navbar />}
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
+        <Route path="/templates" element={<ProtectedRoute><TemplatesPage /></ProtectedRoute>} />
+        <Route path="/templates/:id" element={<ProtectedRoute><FormPage /></ProtectedRoute>} />
+        <Route path="/loans/:id" element={<ProtectedRoute><LoanPage /></ProtectedRoute>} />
+        <Route path="/submissions" element={<ProtectedRoute><SubmissionsPage /></ProtectedRoute>} />
+        <Route path="/projections" element={<ProtectedRoute><ProjectionsPage /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+      </Routes>
+    </div>
+  );
+}
+
 function App() {
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-background text-foreground">
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/templates" element={<TemplatesPage />} />
-          <Route path="/templates/:id" element={<FormPage />} />
-          <Route path="/loans/:id" element={<LoanPage />} />
-          <Route path="/submissions" element={<SubmissionsPage />} />
-          <Route path="/projections" element={<ProjectionsPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-        </Routes>
-      </div>
+      <AuthProvider>
+        <AppLayout />
+      </AuthProvider>
     </BrowserRouter>
   );
 }
