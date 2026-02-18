@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 const links = [
   { to: '/dashboard', label: 'Dashboard' },
+  { to: '/projections', label: 'Projections' },
   { to: '/submissions', label: 'Submissions' },
   { to: '/templates', label: 'Templates' },
 ];
@@ -13,6 +14,7 @@ const links = [
 function isActive(pathname: string, to: string) {
   if (to === '/dashboard') return pathname === '/' || pathname === '/dashboard';
   if (to === '/templates') return pathname === '/templates' || pathname.startsWith('/templates/');
+  if (to === '/projections') return pathname === '/projections';
   return pathname === to;
 }
 
@@ -28,7 +30,7 @@ export function Navbar() {
           <div className="flex items-center gap-2">
             <button
               onClick={toggle}
-              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
@@ -58,7 +60,7 @@ export function Navbar() {
 
           {/* Mobile hamburger */}
           <button
-            className="md:hidden p-2 text-muted-foreground hover:text-foreground"
+            className="md:hidden p-2 text-muted-foreground hover:text-foreground cursor-pointer"
             onClick={() => setMobileOpen(!mobileOpen)}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}

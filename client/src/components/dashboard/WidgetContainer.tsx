@@ -2,6 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TenurePlotWidget } from './TenurePlotWidget';
+import { InterestSummaryWidget } from './InterestSummaryWidget';
 import type { Widget, LoanSubmission, FormTemplate } from '@/types';
 
 interface WidgetContainerProps {
@@ -14,6 +15,7 @@ interface WidgetContainerProps {
 
 const WIDGET_LABELS: Record<string, string> = {
   'tenure-plot': 'Tenure Plot',
+  'interest-summary': 'Interest Summary',
 };
 
 export function WidgetContainer({ widget, loans, templateMap, onRemove, onEdit }: WidgetContainerProps) {
@@ -43,6 +45,13 @@ export function WidgetContainer({ widget, loans, templateMap, onRemove, onEdit }
             template={template}
           />
         );
+      case 'interest-summary':
+        return (
+          <InterestSummaryWidget
+            loans={selectedLoans}
+            template={template}
+          />
+        );
       default:
         return <p className="text-muted-foreground">Unknown widget type</p>;
     }
@@ -53,13 +62,17 @@ export function WidgetContainer({ widget, loans, templateMap, onRemove, onEdit }
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <div>
           <CardTitle className="text-sm font-medium">
-            {WIDGET_LABELS[widget.type] || widget.type}
+            {widget.label || WIDGET_LABELS[widget.type] || widget.type}
           </CardTitle>
-          {selectedLoans.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {selectedLoans.map((l) => l.name).join(', ')}
-            </p>
-          )}
+          <p className="text-xs text-muted-foreground">
+            {WIDGET_LABELS[widget.type] || widget.type}
+            {selectedLoans.length > 0 && (
+              <> · {selectedLoans.map((l) => {
+                const key = template?.emiMappings?.label;
+                return key && l.values[key] != null && l.values[key] !== '' ? String(l.values[key]) : l.name;
+              }).join(', ')}</>
+            )}
+          </p>
         </div>
         <div className="flex items-center gap-1">
           <Button variant="outline" size="icon" className="h-7 w-7" onClick={onEdit} aria-label="Edit">

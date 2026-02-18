@@ -11,6 +11,7 @@ export interface IWidgetFieldMappings {
 export interface IWidget {
   id: string;
   type: string;
+  label?: string;
   loanSubmissionIds: mongoose.Types.ObjectId[];
   chartType: string;
   xAxisField: string;
@@ -31,6 +32,7 @@ const WidgetSchema = new Schema<IWidget>(
   {
     id: { type: String, required: true },
     type: { type: String, required: true },
+    label: { type: String },
     loanSubmissionIds: [{ type: Schema.Types.ObjectId, ref: 'LoanSubmission' }],
     chartType: { type: String, enum: ['line', 'bar', 'stacked-bar'], default: 'line' },
     xAxisField: { type: String, default: 'month' },

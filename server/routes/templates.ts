@@ -3,7 +3,7 @@ import FormTemplate from '../models/FormTemplate.js';
 
 const router = Router();
 
-const VALID_FIELD_TYPES = ['text', 'number', 'boolean', 'date', 'select', 'currency'];
+const VALID_FIELD_TYPES = ['text', 'number', 'boolean', 'date', 'select', 'currency', 'color'];
 
 function validateTemplate(body: any) {
   if (!body.name || typeof body.name !== 'string' || !body.name.trim()) {

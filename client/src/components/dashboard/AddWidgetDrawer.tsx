@@ -16,7 +16,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { LoanSubmission, FormTemplate, ChartType, Widget, WidgetFieldMappings } from '@/types';
+import { BarChart3, IndianRupee } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import type { LoanSubmission, FormTemplate, ChartType, Widget } from '@/types';
+
+const WIDGET_TYPES: { value: string; label: string; description: string; icon: typeof BarChart3 }[] = [
+  { value: 'tenure-plot', label: 'Tenure Widget', description: 'Plot loan tenure, EMI schedule and balance over time', icon: BarChart3 },
+  { value: 'interest-summary', label: 'Interest Widget', description: 'Show total EMI paid across selected loans', icon: IndianRupee },
+];
 
 interface AddWidgetDrawerProps {
   open: boolean;
@@ -34,46 +41,27 @@ const CHART_TYPES: { value: ChartType; label: string }[] = [
   { value: 'stacked-bar', label: 'Stacked Bar' },
 ];
 
-const MAPPING_DEFS: { key: keyof WidgetFieldMappings; label: string; types: string[]; required?: boolean }[] = [
-  { key: 'loanAmount', label: 'Principal OS', types: ['currency', 'number'], required: true },
-  { key: 'interestRate', label: 'Interest Rate (%)', types: ['number'], required: true },
-  { key: 'emi', label: 'EMI', types: ['currency', 'number'] },
-  { key: 'endDate', label: 'Loan End Date', types: ['date'] },
-  { key: 'unpaidInstallments', label: 'Unpaid Installments', types: ['number'] },
-];
-
 export function AddWidgetDrawer({ open, onOpenChange, onAdd, onEdit, editWidget, loans, templateMap }: AddWidgetDrawerProps) {
   const isEditing = !!editWidget;
 
+  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [widgetLabel, setWidgetLabel] = useState('');
   const [loanIds, setLoanIds] = useState<string[]>([]);
   const [chartType, setChartType] = useState<ChartType>('line');
-  const [xAxisField, setXAxisField] = useState('');
-  const [dataFields, setDataFields] = useState<string[]>([]);
-  const [tooltipFields, setTooltipFields] = useState<string[]>([]);
-  const [mappings, setMappings] = useState<WidgetFieldMappings>({});
-
-  // Use the first selected loan's template for field config
-  const firstLoan = loans.find((l) => loanIds.includes(l._id));
-  const template = firstLoan ? templateMap.get(firstLoan.templateId) : null;
-  const fields = template?.fields || [];
 
   // Populate form when drawer opens
   useEffect(() => {
     if (!open) return;
     if (editWidget) {
+      setSelectedType(editWidget.type);
+      setWidgetLabel(editWidget.label || '');
       setLoanIds(editWidget.loanSubmissionIds || []);
       setChartType(editWidget.chartType || 'line');
-      setXAxisField(editWidget.xAxisField || '');
-      setDataFields(editWidget.dataFields || []);
-      setTooltipFields(editWidget.tooltipFields || []);
-      setMappings(editWidget.fieldMappings || {});
     } else {
+      setSelectedType(null);
+      setWidgetLabel('');
       setLoanIds([]);
       setChartType('line');
-      setXAxisField('');
-      setDataFields([]);
-      setTooltipFields([]);
-      setMappings({});
     }
   }, [open, editWidget]);
 
@@ -81,42 +69,18 @@ export function AddWidgetDrawer({ open, onOpenChange, onAdd, onEdit, editWidget,
     setLoanIds((prev) => prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]);
   };
 
-  const setMapping = (key: keyof WidgetFieldMappings, value: string) => {
-    setMappings((prev) => ({ ...prev, [key]: value || undefined }));
-  };
-
-  const toggleField = (key: string, list: string[], setter: (v: string[]) => void) => {
-    setter(list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
-  };
-
-  // Check if enough mappings are provided for EMI schedule mode
-  const hasMappings = !!(
-    mappings.loanAmount &&
-    mappings.interestRate &&
-    (mappings.endDate || mappings.unpaidInstallments)
-  );
-
-  // Y-axis options: all fields except the one picked for x-axis
-  const yAxisOptions = fields.filter((f) => f.fieldKey !== xAxisField);
-  // Tooltip options: all fields not already in x or y
-  const tooltipOptions = fields.filter(
-    (f) => f.fieldKey !== xAxisField && !dataFields.includes(f.fieldKey)
-  );
-
-  const canSave = hasMappings
-    ? loanIds.length > 0
-    : !!(loanIds.length > 0 && xAxisField && dataFields.length > 0);
+  const canSave = loanIds.length > 0;
 
   const handleSave = () => {
     if (!canSave) return;
     const payload = {
-      type: 'tenure-plot' as const,
+      type: selectedType as string,
+      label: widgetLabel.trim() || undefined,
       loanSubmissionIds: loanIds,
-      chartType,
-      xAxisField: hasMappings ? (mappings.endDate || '') : xAxisField,
-      dataFields: hasMappings ? ['balance'] : dataFields,
-      tooltipFields,
-      fieldMappings: hasMappings ? mappings : undefined,
+      chartType: selectedType === 'tenure-plot' ? chartType : 'line' as ChartType,
+      xAxisField: '',
+      dataFields: [] as string[],
+      tooltipFields: [] as string[],
     };
 
     if (isEditing && onEdit) {
@@ -134,151 +98,94 @@ export function AddWidgetDrawer({ open, onOpenChange, onAdd, onEdit, editWidget,
           <SheetTitle>{isEditing ? 'Edit Widget' : 'Add Widget'}</SheetTitle>
         </SheetHeader>
 
-        <div className="flex-1 space-y-5 px-4">
-          {/* Submissions (multi-select) */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">Submissions</Label>
-            <p className="text-xs text-muted-foreground">Select one or more submissions to plot.</p>
-            <div className="space-y-2 max-h-48 overflow-y-auto">
-              {loans.map((l) => (
-                <div key={l._id} className="flex items-center gap-2">
-                  <Checkbox
-                    checked={loanIds.includes(l._id)}
-                    onCheckedChange={() => toggleLoan(l._id)}
-                  />
-                  <span className="text-sm">{l.name}</span>
-                </div>
+        {!selectedType ? (
+          /* ── Step 1: Widget type selection ───────────────── */
+          <div className="flex-1 space-y-4 px-4">
+            <div>
+              <Label className="text-sm font-medium">Select Widget Type</Label>
+              <p className="text-xs text-muted-foreground">Choose the type of widget to add.</p>
+            </div>
+            <div className="space-y-2">
+              {WIDGET_TYPES.map((wt) => (
+                <button
+                  key={wt.value}
+                  onClick={() => setSelectedType(wt.value)}
+                  className="w-full flex items-center gap-3 rounded-md border border-border p-3 text-left hover:bg-accent cursor-pointer"
+                >
+                  <wt.icon className="h-5 w-5 text-muted-foreground shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium">{wt.label}</p>
+                    <p className="text-xs text-muted-foreground">{wt.description}</p>
+                  </div>
+                </button>
               ))}
             </div>
           </div>
-
-          {/* Show config only after at least one submission is selected */}
-          {firstLoan && fields.length > 0 && (
-            <>
-              {/* ── Loan Field Mappings ───────────────────────── */}
-              <div className="space-y-3">
-                <div>
-                  <Label className="text-sm font-medium">Loan Field Mappings</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Map submission fields for EMI schedule calculation.
-                  </p>
-                </div>
-                {MAPPING_DEFS.map((def) => {
-                  const options = fields.filter((f) => def.types.includes(f.fieldType));
-                  if (options.length === 0) return null;
-                  return (
-                    <div key={def.key} className="space-y-1">
-                      <Label className="text-xs">
-                        {def.label}
-                        {def.required && <span className="text-destructive ml-1">*</span>}
-                      </Label>
-                      <Select
-                        value={mappings[def.key] || ''}
-                        onValueChange={(v) => setMapping(def.key, v)}
-                      >
-                        <SelectTrigger className="w-full h-8 text-xs">
-                          <SelectValue placeholder="Select field..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {options.map((f) => (
-                            <SelectItem key={f.fieldKey} value={f.fieldKey}>{f.fieldName}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  );
-                })}
-                {!mappings.endDate && !mappings.unpaidInstallments && mappings.loanAmount && mappings.interestRate && (
-                  <p className="text-xs text-destructive">
-                    Select at least End Date or Unpaid Installments.
-                  </p>
-                )}
-              </div>
-
-              {/* Chart type */}
+        ) : (
+          /* ── Step 2: Widget configuration ───────────────── */
+          <>
+            <div className="flex-1 space-y-5 px-4">
+              {/* Widget Label */}
               <div className="space-y-1">
-                <Label className="text-sm font-medium">Chart Type</Label>
-                <Select value={chartType} onValueChange={(v) => setChartType(v as ChartType)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CHART_TYPES.map((ct) => (
-                      <SelectItem key={ct.value} value={ct.value}>{ct.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label className="text-sm font-medium">Label</Label>
+                <Input
+                  value={widgetLabel}
+                  onChange={(e) => setWidgetLabel(e.target.value)}
+                  placeholder={WIDGET_TYPES.find((w) => w.value === selectedType)?.label || 'Widget'}
+                />
               </div>
 
-              {/* X-axis / Y-axis — only when mappings are incomplete */}
-              {!hasMappings && (
-                <>
-                  {/* X-axis */}
-                  <div className="space-y-1">
-                    <Label className="text-sm font-medium">X-Axis</Label>
-                    <Select value={xAxisField} onValueChange={(v) => {
-                      setXAxisField(v);
-                      setDataFields((prev) => prev.filter((k) => k !== v));
-                      setTooltipFields((prev) => prev.filter((k) => k !== v));
-                    }}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select field..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {fields.map((f) => (
-                          <SelectItem key={f.fieldKey} value={f.fieldKey}>{f.fieldName}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Y-axis */}
-                  {xAxisField && (
-                    <div className="space-y-2">
-                      <Label className="text-sm font-medium">Y-Axis (Data Series)</Label>
-                      <div className="space-y-2">
-                        {yAxisOptions.map((f) => (
-                          <div key={f.fieldKey} className="flex items-center gap-2">
-                            <Checkbox
-                              checked={dataFields.includes(f.fieldKey)}
-                              onCheckedChange={() => toggleField(f.fieldKey, dataFields, setDataFields)}
-                            />
-                            <span className="text-sm">{f.fieldName}</span>
-                          </div>
-                        ))}
-                      </div>
+              {/* Submissions (multi-select) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium">Submissions</Label>
+                  <button
+                    type="button"
+                    className="text-xs text-primary hover:underline cursor-pointer"
+                    onClick={() => setLoanIds(loanIds.length === loans.length ? [] : loans.map((l) => l._id))}
+                  >
+                    {loanIds.length === loans.length ? 'Deselect All' : 'Select All'}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">Select one or more submissions.</p>
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {loans.map((l) => (
+                    <div key={l._id} className="flex items-center gap-2">
+                      <Checkbox
+                        checked={loanIds.includes(l._id)}
+                        onCheckedChange={() => toggleLoan(l._id)}
+                      />
+                      <span className="text-sm">{l.name}</span>
                     </div>
-                  )}
-                </>
-              )}
+                  ))}
+                </div>
+              </div>
 
-              {/* Tooltip */}
-              {(hasMappings || tooltipOptions.length > 0) && (
-                <div className="space-y-2">
-                  <Label className="text-sm font-medium">Tooltip Values</Label>
-                  <p className="text-xs text-muted-foreground">Additional values shown on hover.</p>
-                  <div className="space-y-2">
-                    {(hasMappings ? fields : tooltipOptions).map((f) => (
-                      <div key={f.fieldKey} className="flex items-center gap-2">
-                        <Checkbox
-                          checked={tooltipFields.includes(f.fieldKey)}
-                          onCheckedChange={() => toggleField(f.fieldKey, tooltipFields, setTooltipFields)}
-                        />
-                        <span className="text-sm">{f.fieldName}</span>
-                      </div>
-                    ))}
-                  </div>
+              {/* Chart type — only for tenure widget */}
+              {selectedType === 'tenure-plot' && (
+                <div className="space-y-1">
+                  <Label className="text-sm font-medium">Chart Type</Label>
+                  <Select value={chartType} onValueChange={(v) => setChartType(v as ChartType)}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CHART_TYPES.map((ct) => (
+                        <SelectItem key={ct.value} value={ct.value}>{ct.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
-            </>
-          )}
-        </div>
+            </div>
 
-        <SheetFooter>
-          <Button onClick={handleSave} disabled={!canSave} className="w-full">
-            {isEditing ? 'Save Changes' : 'Add Widget'}
-          </Button>
-        </SheetFooter>
+            <SheetFooter>
+              <Button onClick={handleSave} disabled={!canSave} className="w-full">
+                {isEditing ? 'Save Changes' : 'Add Widget'}
+              </Button>
+            </SheetFooter>
+          </>
+        )}
       </SheetContent>
     </Sheet>
   );

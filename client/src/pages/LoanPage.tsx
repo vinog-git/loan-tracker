@@ -51,6 +51,22 @@ function formatValue(value: any, fieldType: string) {
   }
 }
 
+function getLoanColor(loan: LoanSubmission, template: FormTemplate | null): string | undefined {
+  const key = template?.emiMappings?.color;
+  if (key) {
+    const val = loan.values[key];
+    if (typeof val === 'string' && val.startsWith('#')) return val;
+  }
+  if (template) {
+    const colorField = template.fields.find((f) => f.fieldType === 'color');
+    if (colorField) {
+      const val = loan.values[colorField.fieldKey];
+      if (typeof val === 'string' && val.startsWith('#')) return val;
+    }
+  }
+  return undefined;
+}
+
 function formatCurrency(n: number) {
   return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
@@ -65,6 +81,19 @@ function getEmiStartDate(): Date {
 
 function formatMonthYear(date: Date): string {
   return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function formatCompactCurrency(n: number) {
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  if (abs >= 1_00_00_000) return `${sign}₹${(abs / 1_00_00_000).toFixed(2)}Cr`;
+  if (abs >= 1_00_000) return `${sign}₹${(abs / 1_00_000).toFixed(2)}L`;
+  if (abs >= 1_000) return `${sign}₹${(abs / 1_000).toFixed(1)}K`;
+  return `${sign}₹${abs.toFixed(0)}`;
+}
+
+function formatShortMonth(date: Date): string {
+  return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
 }
 
 export function LoanPage() {
@@ -155,29 +184,32 @@ export function LoanPage() {
   const projectionResult = useMemo(() => {
     if (!scheduleData) return null;
     const amount = Number(projAmount);
-    const { principalOS, roi, emiAmount } = scheduleData;
+    const { principalOS, roi, emiAmount, rows: currentRows } = scheduleData;
 
-    // Current schedule line
-    const currentLine = scheduleData.rows.map((r) => ({
-      monthYear: r.monthYear,
-      current: r.balance,
-      projected: undefined as number | undefined,
-    }));
+    const currentTotalInterest = currentRows.reduce((s, r) => s + r.interest, 0);
+    const currentLastDate = new Date(emiStartDate.getFullYear(), emiStartDate.getMonth() + currentRows.length - 1, EMI_DUE_DAY);
 
-    // Current last EMI date
-    const currentLastDate = new Date(emiStartDate.getFullYear(), emiStartDate.getMonth() + scheduleData.rows.length - 1, EMI_DUE_DAY);
+    const base = {
+      currentPrincipal: principalOS,
+      newPrincipal: principalOS,
+      currentLastDate,
+      projectedLastDate: null as Date | null,
+      emisReduced: 0,
+      interestSaved: 0,
+      tenureReductionPct: 0,
+      chartData: currentRows.map((r) => ({
+        monthYear: r.monthYear,
+        current: r.balance,
+        projected: undefined as number | undefined,
+      })),
+      breakdown: [] as { monthYear: string; oldBalance: number; newBalance: number; interestSaved: number }[],
+    };
 
-    if (!amount || amount <= 0) return { chartData: currentLine, projectedLastDate: null, currentLastDate, emisReduced: 0 };
+    if (!amount || amount <= 0) return base;
 
-    // Projected schedule after part payment
     const newPrincipal = Math.max(0, principalOS - amount);
     if (newPrincipal <= 0) {
-      return {
-        chartData: [{ monthYear: currentLine[0]?.monthYear ?? '', current: principalOS, projected: 0 }],
-        projectedLastDate: null,
-        currentLastDate,
-        emisReduced: scheduleData.unpaid,
-      };
+      return { ...base, newPrincipal: 0, emisReduced: currentRows.length, interestSaved: currentTotalInterest, tenureReductionPct: 100 };
     }
 
     const monthlyRate = roi / 100 / 12;
@@ -186,26 +218,44 @@ export function LoanPage() {
       newTenure = Math.ceil(newPrincipal / emiAmount);
     } else {
       const x = 1 - (newPrincipal * monthlyRate) / emiAmount;
-      if (x <= 0) return { chartData: currentLine, projectedLastDate: null, currentLastDate, emisReduced: 0 };
+      if (x <= 0) return base;
       newTenure = Math.ceil(-Math.log(x) / Math.log(1 + monthlyRate));
     }
 
     const projSchedule = calculateEMISchedule(newPrincipal, roi, newTenure);
+    const projTotalInterest = projSchedule.reduce((s, e) => s + e.interest, 0);
     const projectedLastDate = new Date(emiStartDate.getFullYear(), emiStartDate.getMonth() + newTenure - 1, EMI_DUE_DAY);
-    const maxLen = Math.max(currentLine.length, projSchedule.length);
+
+    const maxLen = Math.max(currentRows.length, projSchedule.length);
     const merged: { monthYear: string; current?: number; projected?: number }[] = [];
+    const breakdown: { monthYear: string; oldBalance: number; newBalance: number; interestSaved: number }[] = [];
 
     for (let i = 0; i < maxLen; i++) {
       const date = new Date(emiStartDate.getFullYear(), emiStartDate.getMonth() + i, EMI_DUE_DAY);
-      merged.push({
-        monthYear: formatMonthYear(date),
-        current: i < scheduleData.rows.length ? scheduleData.rows[i].balance : undefined,
-        projected: i < projSchedule.length ? projSchedule[i].balance : undefined,
-      });
+      const my = formatMonthYear(date);
+      const oldBal = i < currentRows.length ? currentRows[i].balance : 0;
+      const newBal = i < projSchedule.length ? projSchedule[i].balance : 0;
+      const oldInt = i < currentRows.length ? currentRows[i].interest : 0;
+      const newInt = i < projSchedule.length ? projSchedule[i].interest : 0;
+
+      merged.push({ monthYear: my, current: i < currentRows.length ? oldBal : undefined, projected: i < projSchedule.length ? newBal : undefined });
+
+      if (i < 6) {
+        breakdown.push({ monthYear: formatShortMonth(date), oldBalance: oldBal, newBalance: newBal, interestSaved: oldInt - newInt });
+      }
     }
 
-    const emisReduced = scheduleData.unpaid - newTenure;
-    return { chartData: merged, projectedLastDate, currentLastDate, emisReduced };
+    return {
+      currentPrincipal: principalOS,
+      newPrincipal,
+      currentLastDate,
+      projectedLastDate,
+      emisReduced: currentRows.length - newTenure,
+      interestSaved: currentTotalInterest - projTotalInterest,
+      tenureReductionPct: Math.round(((currentRows.length - newTenure) / currentRows.length) * 100 * 10) / 10,
+      chartData: merged,
+      breakdown,
+    };
   }, [scheduleData, projAmount, emiStartDate]);
 
   const handleOpenPayEmi = () => {
@@ -347,7 +397,14 @@ export function LoanPage() {
               .map((field) => (
                 <div key={field.fieldKey}>
                   <p className="text-xs text-muted-foreground">{field.fieldName}</p>
-                  <p className="text-sm">{formatValue(loan.values[field.fieldKey], field.fieldType)}</p>
+                  {field.fieldType === 'color' && loan.values[field.fieldKey] ? (
+                    <div className="flex items-center gap-2">
+                      <span className="inline-block size-4 rounded border border-border" style={{ backgroundColor: loan.values[field.fieldKey] }} />
+                      <span className="text-sm font-mono">{loan.values[field.fieldKey]}</span>
+                    </div>
+                  ) : (
+                    <p className="text-sm">{formatValue(loan.values[field.fieldKey], field.fieldType)}</p>
+                  )}
                 </div>
               ))}
           </div>
@@ -463,90 +520,167 @@ export function LoanPage() {
 
       {/* Projection Dialog */}
       <Dialog open={projOpen} onOpenChange={setProjOpen}>
-        <DialogContent className="max-w-[90vw] w-[900px]">
+        <DialogContent className="w-[90vw] sm:max-w-[90vw]">
           <DialogHeader>
             <DialogTitle>Part Payment Projection</DialogTitle>
           </DialogHeader>
-          <DialogBody className="space-y-4 py-2">
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label>Part Payment Amount</Label>
-                <Input
-                  type="number"
-                  value={projAmount}
-                  onChange={(e) => setProjAmount(e.target.value)}
-                  placeholder="Enter amount to project"
-                />
+          <DialogBody className="py-2">
+            <div className="grid grid-cols-12 gap-6">
+              {/* Left: Controls & Metrics */}
+              <div className="col-span-12 lg:col-span-3 flex flex-col gap-4">
+                {/* Input */}
+                <div className="rounded-lg border border-border p-4">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Part Payment Amount</span>
+                  <div className="mt-2 relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-lg font-semibold text-primary">₹</span>
+                    <input
+                      className="w-full pl-8 pr-3 py-3 bg-muted border border-primary/20 focus:border-primary rounded-lg text-xl font-semibold outline-none transition-colors cursor-text"
+                      type="number"
+                      value={projAmount}
+                      onChange={(e) => setProjAmount(e.target.value)}
+                    />
+                  </div>
+                  <input
+                    className="w-full h-1.5 mt-4 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+                    type="range"
+                    min="10000"
+                    max={scheduleData ? scheduleData.principalOS : 2000000}
+                    step="10000"
+                    value={projAmount || 0}
+                    onChange={(e) => setProjAmount(e.target.value)}
+                  />
+                  <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                    <span>₹10K</span>
+                    <span>{scheduleData ? formatCompactCurrency(scheduleData.principalOS) : '₹20L'}</span>
+                  </div>
+                </div>
+
+                {/* Interest Saved */}
+                <div className="bg-primary text-primary-foreground rounded-lg p-4 relative overflow-hidden">
+                  <p className="text-xs font-medium opacity-80">Total Interest Saved</p>
+                  <p className="text-2xl font-semibold mt-1">{formatCompactCurrency(projectionResult?.interestSaved ?? 0)}</p>
+                </div>
+
+                {/* EMIs Reduced */}
+                <div className="rounded-lg border border-border p-4 flex items-center gap-3">
+                  <div className="size-10 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">EMIs Reduced</p>
+                    <p className="text-lg font-semibold">{projectionResult?.emisReduced ?? 0} Months</p>
+                  </div>
+                </div>
+
+                {/* New End Date */}
+                <div className="rounded-lg border border-border p-4 flex items-center gap-3">
+                  <div className="size-10 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
+                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">New End Date</p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground line-through">
+                        {projectionResult?.currentLastDate ? formatShortMonth(projectionResult.currentLastDate) : '—'}
+                      </span>
+                      <span className="text-muted-foreground">→</span>
+                      <span className="text-lg font-semibold">
+                        {projectionResult?.projectedLastDate ? formatShortMonth(projectionResult.projectedLastDate) : '—'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>Projected Last EMI Date</Label>
-                <p className="text-sm h-9 flex items-center">
-                  {projectionResult?.projectedLastDate
-                    ? formatMonthYear(projectionResult.projectedLastDate)
-                    : projectionResult?.currentLastDate
-                      ? formatMonthYear(projectionResult.currentLastDate)
-                      : '—'}
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Label>EMIs Reduced</Label>
-                <p className="text-sm h-9 flex items-center">
-                  {projectionResult ? projectionResult.emisReduced : 0}
-                </p>
+
+              {/* Right: Chart & Table */}
+              <div className="col-span-12 lg:col-span-9 flex flex-col gap-4">
+                {/* Chart */}
+                <div className="rounded-lg border border-border p-4 flex-1 flex flex-col">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <p className="text-base font-semibold">Debt Reduction Curve</p>
+                      <p className="text-xs text-muted-foreground">Outstanding principal over time</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-1.5">
+                        <span className="size-2.5 rounded-full bg-[#e65100]" />
+                        <span className="text-xs text-muted-foreground">Current</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="size-2.5 rounded-full bg-[#4caf50]" />
+                        <span className="text-xs text-muted-foreground">After Part Payment</span>
+                      </div>
+                    </div>
+                  </div>
+                  {projectionResult && projectionResult.chartData.length > 0 && (
+                    <div className="h-80">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={projectionResult.chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                          <XAxis dataKey="monthYear" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
+                          <YAxis tick={{ fontSize: 10 }} tickFormatter={(v: number) => `₹${(v / 100000).toFixed(1)}L`} />
+                          <Tooltip
+                            formatter={(value: number) => formatCurrency(value)}
+                            contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 6 }}
+                            isAnimationActive={false}
+                            position={{ y: 0 }}
+                          />
+                          <Line type="monotone" dataKey="current" name="Current" stroke="#e65100" strokeWidth={2} dot={false} connectNulls strokeDasharray="6 3" />
+                          {Number(projAmount) > 0 && (
+                            <Line type="monotone" dataKey="projected" name="After Part Payment" stroke="#4caf50" strokeWidth={2.5} dot={false} connectNulls />
+                          )}
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {/* Summary Stats */}
+                  <div className="grid grid-cols-3 gap-4 pt-4 mt-4 border-t border-border">
+                    <div className="text-center">
+                      <p className="text-xs text-muted-foreground font-semibold uppercase">Current Principal</p>
+                      <p className="text-base font-semibold mt-1">{formatCompactCurrency(projectionResult?.currentPrincipal ?? 0)}</p>
+                    </div>
+                    <div className="text-center border-x border-border">
+                      <p className="text-xs text-muted-foreground font-semibold uppercase">Post Payment</p>
+                      <p className="text-base font-semibold text-primary mt-1">{formatCompactCurrency(projectionResult?.newPrincipal ?? 0)}</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-xs text-muted-foreground font-semibold uppercase">Tenure Reduction</p>
+                      <p className="text-base font-semibold text-emerald-500 mt-1">-{projectionResult?.tenureReductionPct ?? 0}%</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Breakdown Table */}
+                {projectionResult && projectionResult.breakdown.length > 0 && (
+                  <div className="rounded-lg border border-border overflow-hidden">
+                    <div className="px-4 py-3 border-b border-border">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Impact Breakdown (Next 6 Months)</p>
+                    </div>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-xs">Month</TableHead>
+                          <TableHead className="text-xs">Old Balance</TableHead>
+                          <TableHead className="text-xs">New Balance</TableHead>
+                          <TableHead className="text-xs">Interest Saved</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {projectionResult.breakdown.map((row, i) => (
+                          <TableRow key={i}>
+                            <TableCell className="text-xs">{row.monthYear}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{formatCurrency(row.oldBalance)}</TableCell>
+                            <TableCell className="text-xs font-medium text-primary">{formatCurrency(row.newBalance)}</TableCell>
+                            <TableCell className="text-xs text-emerald-500">+{formatCurrency(row.interestSaved)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
               </div>
             </div>
-            {projectionResult && projectionResult.chartData.length > 0 && (
-              <div className="h-96">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={projectionResult.chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                    <XAxis
-                      dataKey="monthYear"
-                      tick={{ fontSize: 11 }}
-                      interval="preserveStartEnd"
-                    />
-                    <YAxis
-                      tick={{ fontSize: 11 }}
-                      tickFormatter={(v: number) => `₹${(v / 100000).toFixed(1)}L`}
-                    />
-                    <Tooltip
-                      formatter={(value: number) => formatCurrency(value)}
-                      contentStyle={{ backgroundColor: '#2d2d2d', border: '1px solid #444' }}
-                      isAnimationActive={false}
-                      position={{ x: undefined, y: 0 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="current"
-                      name="Current"
-                      stroke="#e65100"
-                      strokeWidth={2}
-                      dot={false}
-                      connectNulls
-                      label={({ x, y, index }: any) => {
-                        if (index !== 0) return null;
-                        return <text x={x + 4} y={y - 8} fill="#e65100" fontSize={11} fontWeight={500}>Current</text>;
-                      }}
-                    />
-                    {Number(projAmount) > 0 && (
-                      <Line
-                        type="monotone"
-                        dataKey="projected"
-                        name="After Part Payment"
-                        stroke="#4caf50"
-                        strokeWidth={2}
-                        dot={false}
-                        connectNulls
-                        label={({ x, y, index }: any) => {
-                          if (index !== 0) return null;
-                          return <text x={x + 4} y={y + 16} fill="#4caf50" fontSize={11} fontWeight={500}>After Part Payment</text>;
-                        }}
-                      />
-                    )}
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            )}
           </DialogBody>
           <DialogFooter>
             <Button variant="outline" onClick={() => setProjOpen(false)}>

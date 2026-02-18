@@ -153,6 +153,8 @@ export function FormBuilderModal({ open, onOpenChange, onSave, template }: FormB
                   { key: 'interestRate' as const, label: 'Interest Rate (ROI)', types: ['number'] },
                   { key: 'unpaidInstallments' as const, label: 'Unpaid Installments', types: ['number'] },
                   { key: 'emi' as const, label: 'EMI', types: ['currency', 'number'] },
+                  { key: 'color' as const, label: 'Chart Color', types: ['color'] },
+                  { key: 'label' as const, label: 'Chart Label', types: ['text', 'select'] },
                 ] as const).map(({ key, label, types }) => {
                   const options = fields.filter((f) => f.fieldKey && types.includes(f.fieldType));
                   return (

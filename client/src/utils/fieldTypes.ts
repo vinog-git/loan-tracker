@@ -7,6 +7,7 @@ export const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'boolean', label: 'Checkbox' },
   { value: 'date', label: 'Date' },
   { value: 'select', label: 'Select' },
+  { value: 'color', label: 'Color' },
 ];
 
 export function slugify(name: string): string {

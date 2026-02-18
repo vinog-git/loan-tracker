@@ -26,7 +26,31 @@ function getCSSVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-const COLORS = ['#e65100', '#00bfa5', '#d32f2f', '#2979ff', '#fdd835', '#aa00ff', '#00e5ff', '#ff6d00', '#76ff03', '#f50057'];
+function getLoanColor(loan: LoanSubmission, template: FormTemplate | null | undefined): string {
+  const key = template?.emiMappings?.color;
+  if (key) {
+    const val = loan.values[key];
+    if (typeof val === 'string' && val.startsWith('#')) return val;
+  }
+  // Fallback: scan for any color-type field
+  if (template) {
+    const colorField = template.fields.find((f) => f.fieldType === 'color');
+    if (colorField) {
+      const val = loan.values[colorField.fieldKey];
+      if (typeof val === 'string' && val.startsWith('#')) return val;
+    }
+  }
+  return '#000000';
+}
+
+function getLoanLabel(loan: LoanSubmission, template: FormTemplate | null | undefined): string {
+  const key = template?.emiMappings?.label;
+  if (key) {
+    const val = loan.values[key];
+    if (val != null && val !== '') return String(val);
+  }
+  return loan.name;
+}
 
 function formatMonth(date: Date): string {
   return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
@@ -120,8 +144,21 @@ function getTenure(values: Record<string, any>, fieldMappings: WidgetFieldMappin
   return tenure;
 }
 
-export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, tooltipFields, fieldMappings, template }: TenurePlotWidgetProps) {
+export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, tooltipFields, fieldMappings: explicitMappings, template }: TenurePlotWidgetProps) {
   const fields = template?.fields || [];
+
+  // Derive fieldMappings from template.emiMappings if not explicitly provided
+  const fieldMappings = useMemo(() => {
+    if (explicitMappings?.loanAmount) return explicitMappings;
+    const emi = template?.emiMappings;
+    if (!emi) return explicitMappings;
+    return {
+      loanAmount: emi.principalOutstanding,
+      interestRate: emi.interestRate,
+      unpaidInstallments: emi.unpaidInstallments,
+      emi: emi.emi,
+    } as WidgetFieldMappings;
+  }, [explicitMappings, template]);
 
   const getFieldLabel = (key: string) => {
     const field = fields.find((f) => f.fieldKey === key);
@@ -190,9 +227,10 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
           };
         });
 
+        const loanColor = getLoanColor(loan, template);
         seriesKeys = [
-          { dataKey: 'principalContrib', name: 'Principal Contribution', color: COLORS[0] },
-          { dataKey: 'interestContrib', name: 'Interest Contribution', color: COLORS[1] },
+          { dataKey: 'principalContrib', name: 'Principal Contribution', color: loanColor },
+          { dataKey: 'interestContrib', name: 'Interest Contribution', color: '#666666' },
         ];
       }
     } else {
@@ -241,8 +279,8 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
         // One series per loan
         seriesKeys = schedules.map(({ loan }, i) => ({
           dataKey: `balance_${loan._id}`,
-          name: loans.length > 1 ? `${loan.name}: Balance` : 'Outstanding Balance',
-          color: COLORS[i % COLORS.length],
+          name: loans.length > 1 ? `${getLoanLabel(loan, template)}: Balance` : 'Outstanding Balance',
+          color: getLoanColor(loan, template),
         }));
       }
     }
@@ -277,7 +315,7 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
     seriesKeys = dataFields.map((key, i) => ({
       dataKey: key,
       name: getFieldLabel(key),
-      color: COLORS[i % COLORS.length],
+      color: '#000000',
     }));
   }
 
@@ -344,7 +382,7 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
               if (emi == null) return null;
               return (
                 <div key={loan._id} className="mt-1">
-                  <p className="text-muted-foreground font-medium">{loan.name}</p>
+                  <p className="text-muted-foreground font-medium">{getLoanLabel(loan, template)}</p>
                   <p className="text-muted-foreground">EMI: {formatCurrency(emi)}</p>
                   <p className="text-muted-foreground">Principal: {formatCurrency(pc)}</p>
                   <p className="text-muted-foreground">Interest: {formatCurrency(ic)}</p>
@@ -382,7 +420,7 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
               if (extras.length === 0) return null;
               return (
                 <div key={loan._id} className="mt-1">
-                  {loans.length > 1 && <p className="text-muted-foreground font-medium">{loan.name}</p>}
+                  {loans.length > 1 && <p className="text-muted-foreground font-medium">{getLoanLabel(loan, template)}</p>}
                   {extras.map((e) => (
                     <p key={e.label} className="text-muted-foreground">{e.label}: {e.value}</p>
                   ))}

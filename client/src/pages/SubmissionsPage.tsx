@@ -98,6 +98,15 @@ export function SubmissionsPage() {
                       const field = template.fields.find((f) => f.fieldKey === key);
                       if (!field || loan.values[key] == null) return null;
                       const val = loan.values[key];
+                      if (field.fieldType === 'color') {
+                        return (
+                          <p key={key} className="text-xs text-muted-foreground flex items-center gap-1.5">
+                            {field.fieldName}:
+                            <span className="inline-block size-3 rounded border border-border" style={{ backgroundColor: String(val) }} />
+                            <span className="text-foreground font-mono">{String(val)}</span>
+                          </p>
+                        );
+                      }
                       let display: string;
                       if (field.fieldType === 'boolean') {
                         display = val ? 'Yes' : 'No';

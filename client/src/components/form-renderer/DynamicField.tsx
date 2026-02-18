@@ -127,6 +127,29 @@ export function DynamicField({ field, value, onChange, readOnly }: DynamicFieldP
         </div>
       );
 
+    case 'color':
+      return (
+        <div className="space-y-1">
+          {label}
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              value={value || '#e65100'}
+              onChange={(e) => onChange(e.target.value)}
+              disabled={readOnly}
+              className="h-9 w-12 rounded border border-border cursor-pointer disabled:cursor-not-allowed"
+            />
+            <Input
+              value={value || ''}
+              onChange={(e) => onChange(e.target.value)}
+              disabled={readOnly}
+              placeholder="#e65100"
+              className="font-mono"
+            />
+          </div>
+        </div>
+      );
+
     default:
       return null;
   }

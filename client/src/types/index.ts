@@ -1,4 +1,4 @@
-export type FieldType = 'text' | 'number' | 'boolean' | 'date' | 'select' | 'currency';
+export type FieldType = 'text' | 'number' | 'boolean' | 'date' | 'select' | 'currency' | 'color';
 
 export interface FormField {
   fieldName: string;
@@ -15,6 +15,8 @@ export interface EMIMappings {
   interestRate?: string;
   unpaidInstallments?: string;
   emi?: string;
+  color?: string;
+  label?: string;
 }
 
 export interface FormTemplate {
@@ -50,6 +52,7 @@ export interface WidgetFieldMappings {
 export interface Widget {
   id: string;
   type: string;
+  label?: string;
   loanSubmissionIds: string[];
   chartType: ChartType;
   xAxisField: string;

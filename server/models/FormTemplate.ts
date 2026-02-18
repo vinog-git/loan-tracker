@@ -3,7 +3,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 export interface IFormField {
   fieldName: string;
   fieldKey: string;
-  fieldType: 'text' | 'number' | 'boolean' | 'date' | 'select' | 'currency';
+  fieldType: 'text' | 'number' | 'boolean' | 'date' | 'select' | 'currency' | 'color';
   defaultValue: any;
   options: string[];
   required: boolean;
@@ -15,6 +15,8 @@ export interface IEMIMappings {
   interestRate?: string;
   unpaidInstallments?: string;
   emi?: string;
+  color?: string;
+  label?: string;
 }
 
 export interface IFormTemplate extends Document {
@@ -34,7 +36,7 @@ const FormFieldSchema = new Schema<IFormField>(
     fieldType: {
       type: String,
       required: true,
-      enum: ['text', 'number', 'boolean', 'date', 'select', 'currency'],
+      enum: ['text', 'number', 'boolean', 'date', 'select', 'currency', 'color'],
     },
     defaultValue: { type: Schema.Types.Mixed, default: null },
     options: { type: [String], default: [] },
@@ -55,6 +57,8 @@ const FormTemplateSchema = new Schema<IFormTemplate>({
       interestRate: { type: String },
       unpaidInstallments: { type: String },
       emi: { type: String },
+      color: { type: String },
+      label: { type: String },
     },
     default: {},
   },
