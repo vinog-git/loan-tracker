@@ -20,6 +20,7 @@ export interface IEMIMappings {
 }
 
 export interface IFormTemplate extends Document {
+  userId: mongoose.Types.ObjectId;
   name: string;
   description: string;
   fields: IFormField[];
@@ -47,6 +48,7 @@ const FormFieldSchema = new Schema<IFormField>(
 );
 
 const FormTemplateSchema = new Schema<IFormTemplate>({
+  userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   name: { type: String, required: true },
   description: { type: String, default: '' },
   fields: { type: [FormFieldSchema], required: true },

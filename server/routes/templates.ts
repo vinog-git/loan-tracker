@@ -26,7 +26,8 @@ function validateTemplate(body: any) {
 // GET all templates
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const templates = await FormTemplate.find().sort({ createdAt: -1 });
+    const { userId } = (req as any).user;
+    const templates = await FormTemplate.find({ userId }).sort({ createdAt: -1 });
     res.json(templates);
   } catch (err) {
     next(err);
@@ -36,7 +37,8 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 // GET single template
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const template = await FormTemplate.findById(req.params.id);
+    const { userId } = (req as any).user;
+    const template = await FormTemplate.findOne({ _id: req.params.id, userId });
     if (!template) return res.status(404).json({ error: 'Template not found' });
     res.json(template);
   } catch (err) {
@@ -49,7 +51,8 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const error = validateTemplate(req.body);
     if (error) return res.status(400).json({ error });
-    const template = await FormTemplate.create(req.body);
+    const { userId } = (req as any).user;
+    const template = await FormTemplate.create({ ...req.body, userId });
     res.status(201).json(template);
   } catch (err) {
     next(err);
@@ -61,8 +64,9 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const error = validateTemplate(req.body);
     if (error) return res.status(400).json({ error });
-    const template = await FormTemplate.findByIdAndUpdate(
-      req.params.id,
+    const { userId } = (req as any).user;
+    const template = await FormTemplate.findOneAndUpdate(
+      { _id: req.params.id, userId },
       { ...req.body, updatedAt: Date.now() },
       { new: true }
     );
@@ -76,7 +80,8 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
 // DELETE template
 router.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const template = await FormTemplate.findByIdAndDelete(req.params.id);
+    const { userId } = (req as any).user;
+    const template = await FormTemplate.findOneAndDelete({ _id: req.params.id, userId });
     if (!template) return res.status(404).json({ error: 'Template not found' });
     res.json({ message: 'Template deleted' });
   } catch (err) {

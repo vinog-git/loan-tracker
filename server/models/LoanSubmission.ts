@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface ILoanSubmission extends Document {
+  userId: mongoose.Types.ObjectId;
   templateId: mongoose.Types.ObjectId;
   name: string;
   values: Map<string, any>;
@@ -9,6 +10,7 @@ export interface ILoanSubmission extends Document {
 }
 
 const LoanSubmissionSchema = new Schema<ILoanSubmission>({
+  userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   templateId: { type: Schema.Types.ObjectId, ref: 'FormTemplate', required: true },
   name: { type: String, required: true },
   values: { type: Map, of: Schema.Types.Mixed, required: true },

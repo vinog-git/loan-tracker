@@ -22,6 +22,7 @@ export interface IWidget {
 }
 
 export interface IWidgetConfig extends Document {
+  userId: mongoose.Types.ObjectId;
   dashboardId: string;
   widgets: IWidget[];
   createdAt: number;
@@ -54,11 +55,14 @@ const WidgetSchema = new Schema<IWidget>(
 );
 
 const WidgetConfigSchema = new Schema<IWidgetConfig>({
-  dashboardId: { type: String, required: true, unique: true },
+  userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  dashboardId: { type: String, required: true },
   widgets: { type: [WidgetSchema], default: [] },
   createdAt: { type: Number, default: () => Date.now() },
   updatedAt: { type: Number, default: () => Date.now() },
 });
+
+WidgetConfigSchema.index({ dashboardId: 1, userId: 1 }, { unique: true });
 
 WidgetConfigSchema.pre('save', function () {
   this.updatedAt = Date.now();

@@ -5,29 +5,34 @@ import User from '../models/User.js';
 
 const router = Router();
 
-router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
-  if (!username || !password) {
-    res.status(400).json({ error: 'Username and password are required' });
-    return;
+router.post('/login', async (req, res, next) => {
+  try {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      res.status(400).json({ error: 'Username and password are required' });
+      return;
+    }
+
+    const user = await User.findOne({ username });
+    if (!user) {
+      res.status(401).json({ error: 'Invalid username or password' });
+      return;
+    }
+
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) {
+      res.status(401).json({ error: 'Invalid username or password' });
+      return;
+    }
+
+    const jwtPayload = { userId: user._id, username: user.username };
+    const accessToken = jwt.sign(jwtPayload, process.env.JWT_SECRET!, { expiresIn: '1h' });
+    const refreshToken = jwt.sign(jwtPayload, process.env.JWT_REFRESH_SECRET!, { expiresIn: '7d' });
+
+    res.json({ accessToken, refreshToken });
+  } catch (err) {
+    next(err);
   }
-
-  const user = await User.findOne({ username });
-  if (!user) {
-    res.status(401).json({ error: 'Invalid username or password' });
-    return;
-  }
-
-  const valid = await bcrypt.compare(password, user.password);
-  if (!valid) {
-    res.status(401).json({ error: 'Invalid username or password' });
-    return;
-  }
-
-  const accessToken = jwt.sign({ username: user.username }, process.env.JWT_SECRET!, { expiresIn: '1h' });
-  const refreshToken = jwt.sign({ username: user.username }, process.env.JWT_REFRESH_SECRET!, { expiresIn: '7d' });
-
-  res.json({ accessToken, refreshToken });
 });
 
 router.post('/refresh', async (req, res) => {
@@ -38,10 +43,18 @@ router.post('/refresh', async (req, res) => {
   }
 
   try {
-    const payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!) as { username: string };
+    const payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!) as { userId: string; username: string };
 
-    const accessToken = jwt.sign({ username: payload.username }, process.env.JWT_SECRET!, { expiresIn: '1h' });
-    const newRefreshToken = jwt.sign({ username: payload.username }, process.env.JWT_REFRESH_SECRET!, { expiresIn: '7d' });
+    // Re-fetch user to ensure they still exist and get current _id
+    const user = await User.findOne({ username: payload.username });
+    if (!user) {
+      res.status(401).json({ error: 'User no longer exists' });
+      return;
+    }
+
+    const jwtPayload = { userId: user._id, username: user.username };
+    const accessToken = jwt.sign(jwtPayload, process.env.JWT_SECRET!, { expiresIn: '1h' });
+    const newRefreshToken = jwt.sign(jwtPayload, process.env.JWT_REFRESH_SECRET!, { expiresIn: '7d' });
 
     res.json({ accessToken, refreshToken: newRefreshToken });
   } catch {

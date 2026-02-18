@@ -19,10 +19,12 @@ async function validateWidgets(widgets: any[]) {
 // GET widget config for a dashboard
 router.get('/:dashboardId', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    let config = await WidgetConfig.findOne({ dashboardId: req.params.dashboardId });
+    const { userId } = (req as any).user;
+    let config = await WidgetConfig.findOne({ dashboardId: req.params.dashboardId, userId });
     if (!config) {
       config = await WidgetConfig.create({
         dashboardId: req.params.dashboardId,
+        userId,
         widgets: [],
       });
     }
@@ -37,10 +39,11 @@ router.put('/:dashboardId', async (req: Request, res: Response, next: NextFuncti
   try {
     const error = await validateWidgets(req.body.widgets || []);
     if (error) return res.status(400).json({ error });
+    const { userId } = (req as any).user;
     const config = await WidgetConfig.findOneAndUpdate(
-      { dashboardId: req.params.dashboardId },
+      { dashboardId: req.params.dashboardId, userId },
       { widgets: req.body.widgets, updatedAt: Date.now() },
-      { new: true, upsert: true }
+      { new: true, upsert: true, setDefaultsOnInsert: true }
     );
     res.json(config);
   } catch (err) {
