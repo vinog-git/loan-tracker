@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { Navbar } from '@/components/Navbar';
@@ -36,6 +37,7 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <AppLayout />
+        <Toaster position="bottom-right" theme="dark" richColors />
       </AuthProvider>
     </BrowserRouter>
   );

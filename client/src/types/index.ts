@@ -26,6 +26,7 @@ export interface FormTemplate {
   fields: FormField[];
   cardFields: string[];
   emiMappings?: EMIMappings;
+  isSystem?: boolean;
   createdAt: number;
   updatedAt: number;
 }

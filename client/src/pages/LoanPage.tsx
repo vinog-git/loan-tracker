@@ -45,7 +45,7 @@ function formatValue(value: any, fieldType: string) {
     case 'boolean':
       return value ? 'Yes' : 'No';
     case 'date':
-      return new Date(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      return new Date(value).toLocaleDateString('en-GB');
     default:
       return String(value);
   }
@@ -80,7 +80,7 @@ function getEmiStartDate(): Date {
 }
 
 function formatMonthYear(date: Date): string {
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  return date.toLocaleDateString('en-GB');
 }
 
 function formatCompactCurrency(n: number) {

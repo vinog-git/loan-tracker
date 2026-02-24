@@ -41,5 +41,11 @@ export function useTemplates() {
     await refresh();
   };
 
-  return { templates, loading, error, refresh, create, update, remove };
+  const clone = async (id: string) => {
+    const result = await api.cloneTemplate(id);
+    await refresh();
+    return result;
+  };
+
+  return { templates, loading, error, refresh, create, update, remove, clone };
 }

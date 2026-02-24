@@ -59,18 +59,43 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
+// POST clone template
+router.post('/:id/clone', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { userId } = (req as any).user;
+    const source = await FormTemplate.findOne({ _id: req.params.id, userId });
+    if (!source) return res.status(404).json({ error: 'Template not found' });
+
+    const clone = await FormTemplate.create({
+      userId,
+      name: `${source.name} (Copy)`,
+      description: source.description,
+      fields: source.fields,
+      cardFields: source.cardFields,
+      emiMappings: source.emiMappings,
+      isSystem: false,
+    });
+    res.status(201).json(clone);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // PUT update template
 router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const error = validateTemplate(req.body);
     if (error) return res.status(400).json({ error });
     const { userId } = (req as any).user;
+    const existing = await FormTemplate.findOne({ _id: req.params.id, userId });
+    if (!existing) return res.status(404).json({ error: 'Template not found' });
+    if (existing.isSystem) return res.status(403).json({ error: 'System templates cannot be edited' });
+
     const template = await FormTemplate.findOneAndUpdate(
       { _id: req.params.id, userId },
       { ...req.body, updatedAt: Date.now() },
       { new: true }
     );
-    if (!template) return res.status(404).json({ error: 'Template not found' });
     res.json(template);
   } catch (err) {
     next(err);
@@ -81,8 +106,11 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
 router.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { userId } = (req as any).user;
-    const template = await FormTemplate.findOneAndDelete({ _id: req.params.id, userId });
-    if (!template) return res.status(404).json({ error: 'Template not found' });
+    const existing = await FormTemplate.findOne({ _id: req.params.id, userId });
+    if (!existing) return res.status(404).json({ error: 'Template not found' });
+    if (existing.isSystem) return res.status(403).json({ error: 'System templates cannot be deleted' });
+
+    await existing.deleteOne();
     res.json({ message: 'Template deleted' });
   } catch (err) {
     next(err);

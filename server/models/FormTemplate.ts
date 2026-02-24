@@ -26,6 +26,7 @@ export interface IFormTemplate extends Document {
   fields: IFormField[];
   cardFields: string[];
   emiMappings: IEMIMappings;
+  isSystem: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -64,6 +65,7 @@ const FormTemplateSchema = new Schema<IFormTemplate>({
     },
     default: {},
   },
+  isSystem: { type: Boolean, default: false },
   createdAt: { type: Number, default: () => Date.now() },
   updatedAt: { type: Number, default: () => Date.now() },
 });

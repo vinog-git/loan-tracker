@@ -28,3 +28,9 @@ export function deleteTemplate(id: string) {
     method: 'DELETE',
   });
 }
+
+export function cloneTemplate(id: string) {
+  return apiFetch<FormTemplate>(`/templates/${id}/clone`, {
+    method: 'POST',
+  });
+}

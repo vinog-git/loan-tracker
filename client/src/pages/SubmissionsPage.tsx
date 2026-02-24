@@ -111,7 +111,7 @@ export function SubmissionsPage() {
                       if (field.fieldType === 'boolean') {
                         display = val ? 'Yes' : 'No';
                       } else if (field.fieldType === 'date' && typeof val === 'number') {
-                        display = new Date(val).toLocaleDateString();
+                        display = new Date(val).toLocaleDateString('en-GB');
                       } else if (field.fieldType === 'currency') {
                         display = `₹${Number(val).toLocaleString('en-IN')}`;
                       } else {
