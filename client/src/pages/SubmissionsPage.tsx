@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Trash2, FileText, Eye, Pencil, Copy, Info } from 'lucide-react';
+import { Trash2, FileText, Eye, Pencil, Copy, Info, LayoutList, LayoutGrid } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
+import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
 import {
   Dialog,
   DialogContent,
@@ -22,6 +23,7 @@ export function SubmissionsPage() {
   const { templates, loading: templatesLoading } = useTemplates();
   const [editing, setEditing] = useState<LoanSubmission | null>(null);
   const [cloning, setCloning] = useState<LoanSubmission | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'card'>('list');
 
   const loading = loansLoading || templatesLoading;
 
@@ -49,6 +51,33 @@ export function SubmissionsPage() {
     setCloning(null);
   };
 
+  const formatFieldValue = (field: { fieldType: string }, val: any): ReactNode => {
+    if (field.fieldType === 'boolean') return val ? 'Yes' : 'No';
+    if (field.fieldType === 'date' && typeof val === 'number') return new Date(val).toLocaleDateString('en-GB');
+    if (field.fieldType === 'currency') return `₹${Number(val).toLocaleString('en-IN')}`;
+    if (field.fieldType === 'color') return (
+      <span className="inline-flex items-center gap-1.5">
+        <span className="inline-block size-3 rounded border border-border" style={{ backgroundColor: String(val) }} />
+        <span className="font-mono">{String(val)}</span>
+      </span>
+    );
+    return String(val);
+  };
+
+  const getAllCardFieldColumns = () => {
+    const seen = new Set<string>();
+    const columns: { fieldKey: string; fieldName: string }[] = [];
+    for (const template of templates) {
+      for (const key of template.cardFields ?? []) {
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const field = template.fields.find((f) => f.fieldKey === key);
+        if (field) columns.push({ fieldKey: key, fieldName: field.fieldName });
+      }
+    }
+    return columns;
+  };
+
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-8">
@@ -63,6 +92,24 @@ export function SubmissionsPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">Submissions</h1>
+        <div className="flex gap-1">
+          <Button
+            variant={viewMode === 'list' ? 'default' : 'ghost'}
+            size="icon"
+            aria-label="List view"
+            onClick={() => setViewMode('list')}
+          >
+            <LayoutList className="h-4 w-4" />
+          </Button>
+          <Button
+            variant={viewMode === 'card' ? 'default' : 'ghost'}
+            size="icon"
+            aria-label="Card view"
+            onClick={() => setViewMode('card')}
+          >
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {loans.length === 0 ? (
@@ -70,6 +117,55 @@ export function SubmissionsPage() {
           <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
           <p>No submissions yet. Fill a template to create one!</p>
         </div>
+      ) : viewMode === 'list' ? (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              {getAllCardFieldColumns().map((col) => (
+                <TableHead key={col.fieldKey}>{col.fieldName}</TableHead>
+              ))}
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loans.map((loan) => {
+              const template = templateMap.get(loan.templateId);
+              const columns = getAllCardFieldColumns();
+              return (
+                <TableRow key={loan._id}>
+                  <TableCell className="font-medium">{loan.name}</TableCell>
+                  {columns.map((col) => {
+                    const field = template?.fields.find((f) => f.fieldKey === col.fieldKey);
+                    const val = loan.values[col.fieldKey];
+                    if (!field || val == null) return <TableCell key={col.fieldKey}>—</TableCell>;
+                    return (
+                      <TableCell key={col.fieldKey}>{formatFieldValue(field, val)}</TableCell>
+                    );
+                  })}
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button asChild variant="ghost" size="icon" aria-label="View">
+                        <Link to={`/templates/${loan.templateId}/loans/${loan._id}`}>
+                          <Eye className="h-4 w-4" />
+                        </Link>
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => setEditing(loan)} aria-label="Edit">
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleClone(loan)} aria-label="Clone">
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(loan._id)} aria-label="Delete">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {loans.map((loan) => {
@@ -107,19 +203,9 @@ export function SubmissionsPage() {
                           </p>
                         );
                       }
-                      let display: string;
-                      if (field.fieldType === 'boolean') {
-                        display = val ? 'Yes' : 'No';
-                      } else if (field.fieldType === 'date' && typeof val === 'number') {
-                        display = new Date(val).toLocaleDateString('en-GB');
-                      } else if (field.fieldType === 'currency') {
-                        display = `₹${Number(val).toLocaleString('en-IN')}`;
-                      } else {
-                        display = String(val);
-                      }
                       return (
                         <p key={key} className="text-xs text-muted-foreground">
-                          {field.fieldName}: <span className="text-foreground">{display}</span>
+                          {field.fieldName}: <span className="text-foreground">{formatFieldValue(field, val)}</span>
                         </p>
                       );
                     })
