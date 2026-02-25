@@ -125,6 +125,7 @@ export function SubmissionsPage() {
               {getAllCardFieldColumns().map((col) => (
                 <TableHead key={col.fieldKey}>{col.fieldName}</TableHead>
               ))}
+              <TableHead>Unpaid EMIs</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -143,6 +144,13 @@ export function SubmissionsPage() {
                       <TableCell key={col.fieldKey}>{formatFieldValue(field, val)}</TableCell>
                     );
                   })}
+                  <TableCell>
+                    {(() => {
+                      const unpaidKey = template?.emiMappings?.unpaidInstallments;
+                      const val = unpaidKey ? Number(loan.values[unpaidKey]) : null;
+                      return val != null ? val : '—';
+                    })()}
+                  </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
                       <Button asChild variant="ghost" size="icon" aria-label="View">
@@ -214,6 +222,16 @@ export function SubmissionsPage() {
                       {Object.keys(loan.values).length} field{Object.keys(loan.values).length !== 1 ? 's' : ''}
                     </p>
                   )}
+                  {(() => {
+                    const unpaidKey = template?.emiMappings?.unpaidInstallments;
+                    const val = unpaidKey ? Number(loan.values[unpaidKey]) : null;
+                    if (val == null) return null;
+                    return (
+                      <p className="text-xs text-muted-foreground">
+                        Unpaid EMIs: <span className="text-foreground">{val}</span>
+                      </p>
+                    );
+                  })()}
                 </CardContent>
                 <CardFooter className="gap-2">
                   <Button asChild variant="outline" size="icon" aria-label="View">

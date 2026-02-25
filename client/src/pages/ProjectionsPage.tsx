@@ -178,10 +178,9 @@ export function ProjectionsPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [projAmount, setProjAmount] = useState('100000');
   const [initialized, setInitialized] = useState(false);
-
-  // Auto-select first loan once data loads
+  // Auto-select first two loans once data loads
   if (!initialized && !loadingLoans && loans.length > 0) {
-    setSelectedIds(new Set([loans[0]._id]));
+    setSelectedIds(new Set(loans.slice(0, 2).map((l) => l._id)));
     setInitialized(true);
   }
 
@@ -425,6 +424,7 @@ export function ProjectionsPage() {
           </div>
         </div>
       )}
+
     </div>
   );
 }

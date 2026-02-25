@@ -41,7 +41,13 @@ export function useLoanData(templateId?: string) {
     await refresh();
   };
 
-  return { loans, loading, error, refresh, create, update, remove };
+  const payPremium = async (loanIds: string[]) => {
+    const result = await api.payPremium(loanIds);
+    await refresh();
+    return result;
+  };
+
+  return { loans, loading, error, refresh, create, update, remove, payPremium };
 }
 
 export function useAllLoans() {

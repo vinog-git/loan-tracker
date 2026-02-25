@@ -29,3 +29,10 @@ export function deleteLoan(id: string) {
     method: 'DELETE',
   });
 }
+
+export function payPremium(loanIds: string[]) {
+  return apiFetch<LoanSubmission[]>('/loans/pay-premium', {
+    method: 'POST',
+    body: JSON.stringify({ loanIds }),
+  });
+}

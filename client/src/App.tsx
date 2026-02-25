@@ -10,6 +10,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { SubmissionsPage } from '@/pages/SubmissionsPage';
 import { LoanPage } from '@/pages/LoanPage';
 import { ProjectionsPage } from '@/pages/ProjectionsPage';
+import { PayPremiumFab } from '@/components/PayPremiumFab';
 
 function AppLayout() {
   const location = useLocation();
@@ -18,6 +19,7 @@ function AppLayout() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {!isLogin && <Navbar />}
+      {!isLogin && <PayPremiumFab />}
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
