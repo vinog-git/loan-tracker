@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: app-loan
+    runtime: node
+    plan: free
+    buildCommand: cd client && npm install && npm run build && cd ../server && npm install
+    startCommand: cd server && npx tsx index.ts
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: PORT
+        value: 3001
+      - key: NODE_VERSION
+        value: 20.18.0
