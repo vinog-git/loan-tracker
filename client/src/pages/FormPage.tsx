@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/Spinner';
@@ -14,7 +13,7 @@ export function FormPage() {
   const { id } = useParams<{ id: string }>();
   const [template, setTemplate] = useState<FormTemplate | null>(null);
   const [loadingTemplate, setLoadingTemplate] = useState(true);
-  const { loans, loading: loadingLoans, create, remove } = useLoanData(id);
+  const { create } = useLoanData(id);
 
   useEffect(() => {
     if (!id) return;
@@ -70,37 +69,6 @@ export function FormPage() {
         </CardContent>
       </Card>
 
-      <h2 className="text-lg font-semibold mb-4">Saved Submissions</h2>
-      {loadingLoans ? (
-        <Spinner />
-      ) : loans.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No submissions yet.</p>
-      ) : (
-        <div className="space-y-3">
-          {loans.map((loan) => (
-            <Card key={loan._id} className="bg-card">
-              <CardContent className="flex items-center justify-between py-4">
-                <div>
-                  <p className="text-base font-medium">{loan.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {new Date(loan.createdAt).toLocaleString()}
-                  </p>
-                </div>
-                <Button
-                  variant="destructive"
-                  size="icon"
-                  aria-label="Delete"
-                  onClick={() => {
-                    if (confirm('Delete this submission?')) remove(loan._id);
-                  }}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

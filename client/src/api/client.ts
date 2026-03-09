@@ -50,7 +50,7 @@ export async function apiFetch<T>(path: string, options?: RequestInit): Promise<
       res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
     } catch {
       clearTokens();
-      window.location.href = '/login';
+      window.location.href = '/';
       throw new Error('Session expired');
     }
   }

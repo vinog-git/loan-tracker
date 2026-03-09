@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "tsx watch index.ts",
     "build": "cd ../client && npm run build",
-    "start": "tsx index.ts"
+    "start": "tsx index.ts",
+    "seed": "tsx scripts/seed-guide-data.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

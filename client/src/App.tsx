@@ -10,25 +10,26 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { SubmissionsPage } from '@/pages/SubmissionsPage';
 import { LoanPage } from '@/pages/LoanPage';
 import { ProjectionsPage } from '@/pages/ProjectionsPage';
+import { GuidePage } from '@/pages/GuidePage';
 import { PayPremiumFab } from '@/components/PayPremiumFab';
 
 function AppLayout() {
   const location = useLocation();
-  const isLogin = location.pathname === '/login';
+  const isLogin = location.pathname === '/';
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       {!isLogin && <Navbar />}
       {!isLogin && <PayPremiumFab />}
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
+        <Route path="/" element={<LoginPage />} />
         <Route path="/templates" element={<ProtectedRoute><TemplatesPage /></ProtectedRoute>} />
         <Route path="/templates/:id" element={<ProtectedRoute><FormPage /></ProtectedRoute>} />
         <Route path="/templates/:templateId/loans/:loanId" element={<ProtectedRoute><LoanPage /></ProtectedRoute>} />
         <Route path="/submissions" element={<ProtectedRoute><SubmissionsPage /></ProtectedRoute>} />
         <Route path="/projections" element={<ProtectedRoute><ProjectionsPage /></ProtectedRoute>} />
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+        <Route path="/guide" element={<ProtectedRoute><GuidePage /></ProtectedRoute>} />
       </Routes>
     </div>
   );

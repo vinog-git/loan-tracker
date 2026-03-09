@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -72,11 +72,11 @@ export function PayPremiumFab() {
   return (
     <>
       <Button
-        className="fixed bottom-6 right-6 rounded-full size-12 shadow-lg"
+        className="fixed bottom-6 right-6 rounded-full shadow-lg"
         onClick={openDialog}
         aria-label="Pay Premium"
       >
-        <Plus className="h-5 w-5" />
+        PAY
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>

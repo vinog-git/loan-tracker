@@ -88,7 +88,7 @@ export function TemplatesPage() {
           <p>No templates yet. Create your first one!</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {templates.map((t) => (
             <Card key={t._id} className="bg-card">
               <CardHeader>
@@ -104,9 +104,9 @@ export function TemplatesPage() {
                   {new Date(t.createdAt).toLocaleDateString('en-GB')}
                 </p>
               </CardContent>
-              <CardFooter className="gap-2">
+              <CardFooter className="gap-2 flex-wrap">
                 <Button asChild variant="outline" size="sm">
-                  <Link to={`/templates/${t._id}`}>Use</Link>
+                  <Link to={`/templates/${t._id}`}>Add New Loan</Link>
                 </Button>
                 <Button variant="outline" size="icon" onClick={() => setPreviewing(t)} aria-label="Preview">
                   <Eye className="h-4 w-4" />

@@ -6,15 +6,16 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 
 const links = [
+  { to: '/templates', label: 'Templates' },
+  { to: '/submissions', label: 'Loans' },
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/projections', label: 'Projections' },
-  { to: '/submissions', label: 'Submissions' },
-  { to: '/templates', label: 'Templates' },
+  { to: '/guide', label: 'User Guide' },
 ];
 
 function isActive(pathname: string, to: string) {
-  if (to === '/dashboard') return pathname === '/' || pathname === '/dashboard';
-  if (to === '/templates') return pathname === '/templates' || pathname.startsWith('/templates/');
+  if (to === '/dashboard') return pathname === '/dashboard';
+  if (to === '/templates') return pathname === '/' || pathname === '/templates' || pathname.startsWith('/templates/');
   if (to === '/projections') return pathname === '/projections';
   return pathname === to;
 }
@@ -29,18 +30,9 @@ export function Navbar() {
     <nav className="bg-navbar border-b border-border shadow-sm">
       <div className="max-w-5xl mx-auto px-4">
         <div className="flex items-center justify-between h-14">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggle}
-              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-              aria-label="Toggle theme"
-            >
-              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-            </button>
-            <Link to="/dashboard" className="text-primary font-semibold text-lg tracking-tight">
-              Loan Tracker+
-            </Link>
-          </div>
+          <Link to="/templates" className="text-primary font-semibold text-lg tracking-tight">
+            Loan Tracker+
+          </Link>
 
           {/* Desktop links */}
           <div className="hidden md:flex items-center gap-1">
@@ -59,8 +51,15 @@ export function Navbar() {
               </Link>
             ))}
             <button
-              onClick={logout}
+              onClick={toggle}
               className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer ml-1"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
+            <button
+              onClick={logout}
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
               aria-label="Log out"
             >
               <LogOut className="h-4 w-4" />
@@ -69,6 +68,13 @@ export function Navbar() {
 
           {/* Mobile hamburger */}
           <div className="md:hidden flex items-center gap-1">
+            <button
+              onClick={toggle}
+              className="p-2 text-muted-foreground hover:text-foreground cursor-pointer"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
             <button
               onClick={logout}
               className="p-2 text-muted-foreground hover:text-foreground cursor-pointer"
