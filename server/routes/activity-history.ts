@@ -53,6 +53,24 @@ router.get('/unpaid-premiums', async (req: Request, res: Response, next: NextFun
         continue;
       }
 
+      // If this loan has zero lifetime records, the feature is new for it.
+      // Seed a premium record for the current month so it's not flagged as unpaid.
+      const totalRecords = await ActivityHistory.countDocuments({ userId, loanId: loan._id });
+      if (totalRecords === 0) {
+        const emiKey = emi.emi;
+        const emiAmount = emiKey ? Number(loan.values.get(emiKey)) || 0 : 0;
+        await ActivityHistory.create({
+          userId,
+          loanId: loan._id,
+          type: 'premium',
+          actor: 'system-migration',
+          amount: emiAmount,
+          month,
+        });
+        paidLoanIds.add(loan._id.toString());
+        continue;
+      }
+
       // Check if there's a net premium payment for this month
       const premiumCount = await ActivityHistory.countDocuments({
         userId,
