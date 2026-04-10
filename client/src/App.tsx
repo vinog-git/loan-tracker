@@ -12,6 +12,7 @@ import { LoanPage } from '@/pages/LoanPage';
 import { ProjectionsPage } from '@/pages/ProjectionsPage';
 import { GuidePage } from '@/pages/GuidePage';
 import { PayPremiumFab } from '@/components/PayPremiumFab';
+import { AutoPayDialog } from '@/components/AutoPayDialog';
 
 function AppLayout() {
   const location = useLocation();
@@ -21,6 +22,7 @@ function AppLayout() {
     <div className="min-h-screen bg-background text-foreground">
       {!isLogin && <Navbar />}
       {!isLogin && <PayPremiumFab />}
+      {!isLogin && <AutoPayDialog />}
       <Routes>
         <Route path="/" element={<LoginPage />} />
         <Route path="/templates" element={<ProtectedRoute><TemplatesPage /></ProtectedRoute>} />

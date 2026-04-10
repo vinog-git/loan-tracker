@@ -2,6 +2,12 @@ import { useState, useEffect, useCallback } from 'react';
 import type { LoanSubmission } from '@/types';
 import * as api from '@/api/loans';
 
+const LOANS_CHANGED = 'loans:changed';
+
+function notifyLoansChanged() {
+  window.dispatchEvent(new Event(LOANS_CHANGED));
+}
+
 export function useLoanData(templateId?: string) {
   const [loans, setLoans] = useState<LoanSubmission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,30 +30,43 @@ export function useLoanData(templateId?: string) {
     refresh();
   }, [refresh]);
 
+  // Listen for changes from other hook instances
+  useEffect(() => {
+    const handler = () => refresh();
+    window.addEventListener(LOANS_CHANGED, handler);
+    return () => window.removeEventListener(LOANS_CHANGED, handler);
+  }, [refresh]);
+
   const create = async (data: Partial<LoanSubmission>) => {
     const result = await api.createLoan(data);
-    await refresh();
+    notifyLoansChanged();
     return result;
   };
 
   const update = async (id: string, data: Partial<LoanSubmission>) => {
     const result = await api.updateLoan(id, data);
-    await refresh();
+    notifyLoansChanged();
     return result;
   };
 
   const remove = async (id: string) => {
     await api.deleteLoan(id);
-    await refresh();
+    notifyLoansChanged();
   };
 
-  const payPremium = async (loanIds: string[]) => {
-    const result = await api.payPremium(loanIds);
-    await refresh();
+  const payPremium = async (loanIds: string[], actor?: string) => {
+    const result = await api.payPremium(loanIds, actor);
+    notifyLoansChanged();
     return result;
   };
 
-  return { loans, loading, error, refresh, create, update, remove, payPremium };
+  const revertPremium = async (loanIds: string[], actor?: string) => {
+    const result = await api.revertPremium(loanIds, actor);
+    notifyLoansChanged();
+    return result;
+  };
+
+  return { loans, loading, error, refresh, create, update, remove, payPremium, revertPremium };
 }
 
 export function useAllLoans() {

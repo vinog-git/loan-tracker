@@ -22,7 +22,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login(username, password);
-      navigate('/templates', { replace: true });
+      navigate('/submissions', { replace: true });
     } catch (err: any) {
       setError(err.message || 'Login failed');
     } finally {

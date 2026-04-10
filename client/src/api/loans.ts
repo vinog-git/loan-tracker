@@ -30,9 +30,16 @@ export function deleteLoan(id: string) {
   });
 }
 
-export function payPremium(loanIds: string[]) {
+export function payPremium(loanIds: string[], actor?: string) {
   return apiFetch<LoanSubmission[]>('/loans/pay-premium', {
     method: 'POST',
-    body: JSON.stringify({ loanIds }),
+    body: JSON.stringify({ loanIds, actor }),
+  });
+}
+
+export function revertPremium(loanIds: string[], actor?: string) {
+  return apiFetch<LoanSubmission[]>('/loans/revert-premium', {
+    method: 'POST',
+    body: JSON.stringify({ loanIds, actor }),
   });
 }

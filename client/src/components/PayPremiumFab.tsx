@@ -28,18 +28,22 @@ function formatCurrency(n: number) {
   return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+type FabMode = 'pay' | 'revert';
+
 export function PayPremiumFab() {
-  const { loans, loading: loansLoading, payPremium } = useAllLoans();
+  const { loans, loading: loansLoading, payPremium, revertPremium } = useAllLoans();
   const { templates, loading: templatesLoading } = useTemplates();
   const templateMap = new Map(templates.map((t) => [t._id, t]));
 
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<FabMode>('pay');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [paying, setPaying] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const loading = loansLoading || templatesLoading;
 
-  const openDialog = () => {
+  const openDialog = (m: FabMode) => {
+    setMode(m);
     setSelectedIds(new Set(loans.map((l) => l._id)));
     setOpen(true);
   };
@@ -53,36 +57,54 @@ export function PayPremiumFab() {
     });
   };
 
-  const handlePay = async () => {
+  const handleSubmit = async () => {
     if (selectedIds.size === 0) return;
-    setPaying(true);
+    setSubmitting(true);
     try {
-      await payPremium(Array.from(selectedIds));
-      toast.success(`Premium paid for ${selectedIds.size} loan${selectedIds.size > 1 ? 's' : ''}`);
+      const ids = Array.from(selectedIds);
+      if (mode === 'pay') {
+        await payPremium(ids);
+        toast.success(`Premium paid for ${selectedIds.size} loan${selectedIds.size > 1 ? 's' : ''}`);
+      } else {
+        await revertPremium(ids);
+        toast.success(`Payment reverted for ${selectedIds.size} loan${selectedIds.size > 1 ? 's' : ''}`);
+      }
       setOpen(false);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to pay premium');
+      toast.error(err.message || `Failed to ${mode === 'pay' ? 'pay premium' : 'revert payment'}`);
     } finally {
-      setPaying(false);
+      setSubmitting(false);
     }
   };
 
   if (loading || loans.length === 0) return null;
 
+  const isPay = mode === 'pay';
+
   return (
     <>
-      <Button
-        className="fixed bottom-6 right-6 rounded-full shadow-lg"
-        onClick={openDialog}
-        aria-label="Pay Premium"
-      >
-        PAY
-      </Button>
+      <div className="fixed bottom-6 right-6 flex gap-2">
+        <Button
+          variant="outline"
+          className="rounded-full shadow-lg"
+          onClick={() => openDialog('revert')}
+          aria-label="Revert Payment"
+        >
+          REVERT
+        </Button>
+        <Button
+          className="rounded-full shadow-lg"
+          onClick={() => openDialog('pay')}
+          aria-label="Pay Premium"
+        >
+          PAY
+        </Button>
+      </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Pay Premium</DialogTitle>
+            <DialogTitle>{isPay ? 'Pay Premium' : 'Revert Payment'}</DialogTitle>
           </DialogHeader>
           <DialogBody>
             <div className="space-y-1">
@@ -112,8 +134,10 @@ export function PayPremiumFab() {
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button onClick={handlePay} disabled={selectedIds.size === 0 || paying}>
-              {paying ? 'Paying...' : 'Pay Premium'}
+            <Button onClick={handleSubmit} disabled={selectedIds.size === 0 || submitting}>
+              {submitting
+                ? (isPay ? 'Paying...' : 'Reverting...')
+                : (isPay ? 'Pay Premium' : 'Revert Payment')}
             </Button>
           </DialogFooter>
         </DialogContent>

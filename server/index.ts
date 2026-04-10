@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import templateRoutes from './routes/templates.js';
 import loanRoutes from './routes/loans.js';
 import widgetRoutes from './routes/widgets.js';
+import activityHistoryRoutes from './routes/activity-history.js';
 import authRoutes from './routes/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requireAuth } from './middleware/auth.js';
@@ -26,6 +27,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/templates', requireAuth, templateRoutes);
 app.use('/api/loans', requireAuth, loanRoutes);
 app.use('/api/widgets', requireAuth, widgetRoutes);
+app.use('/api/activity-history', requireAuth, activityHistoryRoutes);
 
 app.use(errorHandler);
 

@@ -6,16 +6,17 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 
 const links = [
-  { to: '/templates', label: 'Templates' },
   { to: '/submissions', label: 'Loans' },
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/projections', label: 'Projections' },
+  { to: '/templates', label: 'Templates' },
   { to: '/guide', label: 'User Guide' },
 ];
 
 function isActive(pathname: string, to: string) {
+  if (to === '/submissions') return pathname === '/submissions';
   if (to === '/dashboard') return pathname === '/dashboard';
-  if (to === '/templates') return pathname === '/' || pathname === '/templates' || pathname.startsWith('/templates/');
+  if (to === '/templates') return pathname === '/templates' || pathname.startsWith('/templates/');
   if (to === '/projections') return pathname === '/projections';
   return pathname === to;
 }
@@ -30,7 +31,7 @@ export function Navbar() {
     <nav className="bg-navbar border-b border-border shadow-sm">
       <div className="max-w-5xl mx-auto px-4">
         <div className="flex items-center justify-between h-14">
-          <Link to="/templates" className="text-primary font-semibold text-lg tracking-tight">
+          <Link to="/submissions" className="text-primary font-semibold text-lg tracking-tight">
             Loan Tracker+
           </Link>
 
