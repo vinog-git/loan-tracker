@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   LineChart,
   BarChart,
@@ -7,7 +7,6 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
   ResponsiveContainer,
 } from 'recharts';
 import type { LoanSubmission, FormTemplate, ChartType, WidgetFieldMappings } from '@/types';
@@ -186,6 +185,8 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
     tooltipBorder: getCSSVar('--chart-tooltip-border'),
     tooltipText: getCSSVar('--chart-tooltip-text'),
   }), []);
+
+  const [sliderIndex, setSliderIndex] = useState(0);
 
   const hasMappings = !!(
     fieldMappings?.loanAmount &&
@@ -479,16 +480,63 @@ export function TenurePlotWidget({ loans, chartType, xAxisField, dataFields, too
   };
 
   const ChartComponent = chartType === 'line' ? LineChart : BarChart;
+  const safeIndex = Math.min(sliderIndex, Math.max(0, chartData.length - 1));
+  const currentRow = safeIndex > 0 ? chartData[safeIndex] : null;
 
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <ChartComponent {...commonProps}>
-        <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
-        <XAxis dataKey="xLabel" stroke={colors.axis} fontSize={12} />
-        <YAxis stroke={colors.axis} fontSize={12} tickFormatter={formatCompactINR} />
-        <Tooltip content={<CustomTooltip />} />
-        {renderDataElements()}
-      </ChartComponent>
-    </ResponsiveContainer>
+    <div className="space-y-3">
+      <div className="relative">
+        <div className="pointer-events-none">
+          <ResponsiveContainer width="100%" height={300}>
+            <ChartComponent {...commonProps}>
+              <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
+              <XAxis dataKey="xLabel" stroke={colors.axis} fontSize={12} />
+              <YAxis stroke={colors.axis} fontSize={12} tickFormatter={formatCompactINR} />
+              {renderDataElements()}
+            </ChartComponent>
+          </ResponsiveContainer>
+        </div>
+        {currentRow && (
+          <div className="absolute top-2 right-4 rounded-md border border-border bg-popover/90 p-2 text-xs space-y-0.5 pointer-events-none">
+            <p className="font-medium">{currentRow.xLabel}</p>
+            {seriesKeys
+              .filter((s) => currentRow[s.dataKey] != null)
+              .map((s) => (
+                <p key={s.dataKey} style={{ color: s.color }}>
+                  {s.name}: {isEmiSchedule ? formatCurrency(currentRow[s.dataKey]) : currentRow[s.dataKey].toLocaleString('en-IN')}
+                </p>
+              ))}
+            {isEmiSchedule && chartType !== 'stacked-bar' && loans.length === 1 && currentRow[`emi_${loans[0]._id}`] != null && (
+              <>
+                <hr className="border-border my-0.5" />
+                <p className="text-muted-foreground">EMI: {formatCurrency(currentRow[`emi_${loans[0]._id}`])}</p>
+                <p className="text-muted-foreground">Principal: {formatCurrency(currentRow[`principalContrib_${loans[0]._id}`])}</p>
+                <p className="text-muted-foreground">Interest: {formatCurrency(currentRow[`interestContrib_${loans[0]._id}`])}</p>
+              </>
+            )}
+            {isEmiSchedule && chartType === 'stacked-bar' && currentRow.balance != null && (
+              <>
+                <hr className="border-border my-0.5" />
+                <p className="text-muted-foreground">Balance: {formatCurrency(currentRow.balance)}</p>
+                <p className="text-muted-foreground">EMI: {formatCurrency(currentRow.emi)}</p>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      <input
+        type="range"
+        className="w-full accent-primary cursor-pointer"
+        min={0}
+        max={Math.max(0, chartData.length - 1)}
+        value={safeIndex}
+        onChange={(e) => setSliderIndex(Number(e.target.value))}
+      />
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>{chartData[0]?.xLabel}</span>
+        <span className="font-medium">{chartData[safeIndex]?.xLabel}</span>
+        <span>{chartData[chartData.length - 1]?.xLabel}</span>
+      </div>
+    </div>
   );
 }

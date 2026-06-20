@@ -13,7 +13,6 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
   ResponsiveContainer,
 } from 'recharts';
 import type { LoanSubmission, FormTemplate } from '@/types';
@@ -213,10 +212,11 @@ export function ProjectionsPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [projAmount, setProjAmount] = useState('100000');
   const [repeatPartPayment, setRepeatPartPayment] = useState(false);
+  const [chartSliderIndex, setChartSliderIndex] = useState(0);
   const [initialized, setInitialized] = useState(false);
-  // Auto-select first two loans once data loads
+  // Auto-select all loans once data loads
   if (!initialized && !loadingLoans && loans.length > 0) {
-    setSelectedIds(new Set(loans.slice(0, 2).map((l) => l._id)));
+    setSelectedIds(new Set(loans.map((l) => l._id)));
     setInitialized(true);
   }
 
@@ -274,6 +274,9 @@ export function ProjectionsPage() {
   const maxPrincipal = useMemo(() => {
     return Math.max(...projections.map((p) => p.currentPrincipal), 2000000);
   }, [projections]);
+
+  const chartSafeIndex = Math.min(chartSliderIndex, Math.max(0, chartData.length - 1));
+  const chartCurrentRow = chartSafeIndex > 0 ? chartData[chartSafeIndex] : null;
 
   if (loadingLoans || loadingTemplates) {
     return (
@@ -422,54 +425,80 @@ export function ProjectionsPage() {
               </div>
             </div>
             {chartData.length > 0 && (
-              <div className="h-80">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="monthYear" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-                    <YAxis tick={{ fontSize: 10 }} tickFormatter={(v: number) => formatCompactCurrency(v)} />
-                    <Tooltip
-                      formatter={(value: number) => formatCurrency(value)}
-                      contentStyle={{ backgroundColor: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 6 }}
-                      isAnimationActive={false}
-                      position={{ y: 0 }}
-                    />
-                    {projections.map((p) => (
-                      <Line
-                        key={`current_${p.loanId}`}
-                        type="monotone"
-                        dataKey={`current_${p.loanId}`}
-                        name={p.name}
-                        stroke={p.color}
-                        strokeWidth={2}
-                        strokeDasharray="6 3"
-                        dot={false}
-                        connectNulls
-                        label={({ x, y, index }: any) => {
-                          if (index !== 0) return null;
-                          return (
-                            <text x={x + 4} y={y - 8} fill={p.color} fontSize={11} fontWeight={500}>
-                              {p.name}
-                            </text>
-                          );
-                        }}
-                      />
-                    ))}
-                    {Number(projAmount) > 0 && projections.map((p) => (
-                      <Line
-                        key={`projected_${p.loanId}`}
-                        type="monotone"
-                        dataKey={`projected_${p.loanId}`}
-                        name={`${p.name} (Projected)`}
-                        stroke={p.color}
-                        strokeWidth={2}
-                        strokeOpacity={0.5}
-                        dot={false}
-                        connectNulls
-                      />
-                    ))}
-                  </LineChart>
-                </ResponsiveContainer>
+              <div className="space-y-3">
+                <div className="relative">
+                <div className="pointer-events-none h-80">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="monthYear" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
+                      <YAxis tick={{ fontSize: 10 }} tickFormatter={(v: number) => formatCompactCurrency(v)} />
+                      {projections.map((p) => (
+                        <Line
+                          key={`current_${p.loanId}`}
+                          type="monotone"
+                          dataKey={`current_${p.loanId}`}
+                          name={p.name}
+                          stroke={p.color}
+                          strokeWidth={2}
+                          strokeDasharray="6 3"
+                          dot={false}
+                          connectNulls
+                          label={({ x, y, index }: any) => {
+                            if (index !== 0) return null;
+                            return (
+                              <text x={x + 4} y={y - 8} fill={p.color} fontSize={11} fontWeight={500}>
+                                {p.name}
+                              </text>
+                            );
+                          }}
+                        />
+                      ))}
+                      {Number(projAmount) > 0 && projections.map((p) => (
+                        <Line
+                          key={`projected_${p.loanId}`}
+                          type="monotone"
+                          dataKey={`projected_${p.loanId}`}
+                          name={`${p.name} (Projected)`}
+                          stroke={p.color}
+                          strokeWidth={2}
+                          strokeOpacity={0.5}
+                          dot={false}
+                          connectNulls
+                        />
+                      ))}
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                {chartCurrentRow && (
+                  <div className="absolute top-2 right-4 rounded-md border border-border bg-popover/90 p-2 text-xs space-y-0.5 pointer-events-none">
+                    <p className="font-medium">{chartCurrentRow.monthYear}</p>
+                    {projections.map((p) => {
+                      const current = chartCurrentRow[`current_${p.loanId}`];
+                      const projected = chartCurrentRow[`projected_${p.loanId}`];
+                      return (
+                        <div key={p.loanId}>
+                          {current != null && <p style={{ color: p.color }}>{p.name}: {formatCompactCurrency(current)}</p>}
+                          {projected != null && <p style={{ color: p.color, opacity: 0.7 }}>{p.name} (Proj): {formatCompactCurrency(projected)}</p>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                </div>
+                <input
+                  type="range"
+                  className="w-full accent-primary cursor-pointer"
+                  min={0}
+                  max={Math.max(0, chartData.length - 1)}
+                  value={chartSafeIndex}
+                  onChange={(e) => setChartSliderIndex(Number(e.target.value))}
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{chartData[0]?.monthYear}</span>
+                  <span className="font-medium">{chartData[chartSafeIndex]?.monthYear}</span>
+                  <span>{chartData[chartData.length - 1]?.monthYear}</span>
+                </div>
               </div>
             )}
           </div>
