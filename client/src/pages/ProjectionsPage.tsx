@@ -79,6 +79,7 @@ interface LoanProjection {
   tenureReductionPct: number;
   currentSchedule: { monthYear: string; balance: number }[];
   projectedSchedule: { monthYear: string; balance: number }[];
+  monthlyPayment?: number;
 }
 
 function computeProjection(
@@ -86,6 +87,7 @@ function computeProjection(
   template: FormTemplate,
   amount: number,
   startDate: Date,
+  repeat: boolean,
 ): LoanProjection | null {
   const emi = template.emiMappings;
   if (!emi?.principalOutstanding || !emi?.interestRate || !emi?.unpaidInstallments || !emi?.emi) return null;
@@ -118,40 +120,72 @@ function computeProjection(
 
   const currentLastDate = new Date(startDate.getFullYear(), startDate.getMonth() + currentSchedule.length - 1, EMI_DUE_DAY);
 
-  // Projected schedule after part payment
-  const newPrincipal = Math.max(0, principalOS - amount);
+  let newPrincipal = principalOS;
   let projectedLastDate: Date | null = null;
   let emisReduced = 0;
   let interestSaved = 0;
   let tenureReductionPct = 0;
   const projectedSchedule: { monthYear: string; balance: number }[] = [];
+  let monthlyPayment: number | undefined;
 
-  if (newPrincipal > 0 && amount > 0) {
-    let newTenure: number;
-    if (monthlyRate === 0) {
-      newTenure = Math.ceil(newPrincipal / emiAmount);
-    } else {
-      const x = 1 - (newPrincipal * monthlyRate) / emiAmount;
-      if (x <= 0) return null;
-      newTenure = Math.ceil(-Math.log(x) / Math.log(1 + monthlyRate));
+  if (repeat && amount > 0) {
+    // Monthly extra payment: pay emi + amount each month
+    const effectivePayment = emiAmount + amount;
+    monthlyPayment = effectivePayment;
+    let bal = principalOS;
+    let totalRepeatInterest = 0;
+    let months = 0;
+
+    while (bal > 0) {
+      const interest = Math.round(bal * monthlyRate * 100) / 100;
+      totalRepeatInterest += interest;
+      const principalPaid = Math.round((effectivePayment - interest) * 100) / 100;
+      if (principalPaid >= bal) {
+        bal = 0;
+      } else {
+        bal = Math.round((bal - principalPaid) * 100) / 100;
+      }
+      const date = new Date(startDate.getFullYear(), startDate.getMonth() + months, EMI_DUE_DAY);
+      projectedSchedule.push({ monthYear: formatShortMonth(date), balance: bal });
+      months++;
+      if (bal === 0) break;
     }
 
-    const projSchedule = calculateEMISchedule(newPrincipal, roi, newTenure);
-    const projTotalInterest = projSchedule.reduce((s, e) => s + e.interest, 0);
+    projectedLastDate = new Date(startDate.getFullYear(), startDate.getMonth() + months - 1, EMI_DUE_DAY);
+    emisReduced = currentSchedule.length - months;
+    interestSaved = Math.round((totalCurrentInterest - totalRepeatInterest) * 100) / 100;
+    tenureReductionPct = Math.round(((currentSchedule.length - months) / currentSchedule.length) * 100 * 10) / 10;
+  } else if (!repeat) {
+    // One-time lump sum part payment
+    newPrincipal = Math.max(0, principalOS - amount);
 
-    for (let i = 0; i < projSchedule.length; i++) {
-      const date = new Date(startDate.getFullYear(), startDate.getMonth() + i, EMI_DUE_DAY);
-      projectedSchedule.push({ monthYear: formatShortMonth(date), balance: projSchedule[i].balance });
+    if (newPrincipal > 0 && amount > 0) {
+      let newTenure: number;
+      if (monthlyRate === 0) {
+        newTenure = Math.ceil(newPrincipal / emiAmount);
+      } else {
+        const x = 1 - (newPrincipal * monthlyRate) / emiAmount;
+        if (x <= 0) return null;
+        newTenure = Math.ceil(-Math.log(x) / Math.log(1 + monthlyRate));
+      }
+
+      const projSchedule = calculateEMISchedule(newPrincipal, roi, newTenure);
+      const projTotalInterest = projSchedule.reduce((s, e) => s + e.interest, 0);
+
+      for (let i = 0; i < projSchedule.length; i++) {
+        const date = new Date(startDate.getFullYear(), startDate.getMonth() + i, EMI_DUE_DAY);
+        projectedSchedule.push({ monthYear: formatShortMonth(date), balance: projSchedule[i].balance });
+      }
+
+      projectedLastDate = new Date(startDate.getFullYear(), startDate.getMonth() + newTenure - 1, EMI_DUE_DAY);
+      emisReduced = currentSchedule.length - newTenure;
+      interestSaved = totalCurrentInterest - projTotalInterest;
+      tenureReductionPct = Math.round(((currentSchedule.length - newTenure) / currentSchedule.length) * 100 * 10) / 10;
+    } else if (newPrincipal <= 0 && amount > 0) {
+      emisReduced = currentSchedule.length;
+      interestSaved = totalCurrentInterest;
+      tenureReductionPct = 100;
     }
-
-    projectedLastDate = new Date(startDate.getFullYear(), startDate.getMonth() + newTenure - 1, EMI_DUE_DAY);
-    emisReduced = currentSchedule.length - newTenure;
-    interestSaved = totalCurrentInterest - projTotalInterest;
-    tenureReductionPct = Math.round(((currentSchedule.length - newTenure) / currentSchedule.length) * 100 * 10) / 10;
-  } else if (newPrincipal <= 0 && amount > 0) {
-    emisReduced = currentSchedule.length;
-    interestSaved = totalCurrentInterest;
-    tenureReductionPct = 100;
   }
 
   return {
@@ -167,6 +201,7 @@ function computeProjection(
     tenureReductionPct,
     currentSchedule,
     projectedSchedule,
+    monthlyPayment,
   };
 }
 
@@ -177,6 +212,7 @@ export function ProjectionsPage() {
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [projAmount, setProjAmount] = useState('100000');
+  const [repeatPartPayment, setRepeatPartPayment] = useState(false);
   const [initialized, setInitialized] = useState(false);
   // Auto-select first two loans once data loads
   if (!initialized && !loadingLoans && loans.length > 0) {
@@ -203,12 +239,12 @@ export function ProjectionsPage() {
     selected.forEach((loan, i) => {
       const template = templateMap.get(loan.templateId);
       if (!template) return;
-      const proj = computeProjection(loan, template, amount, emiStartDate);
+      const proj = computeProjection(loan, template, amount, emiStartDate, repeatPartPayment);
       if (proj) results.push(proj);
     });
 
     return results;
-  }, [loans, selectedIds, projAmount, templateMap, emiStartDate]);
+  }, [loans, selectedIds, projAmount, repeatPartPayment, templateMap, emiStartDate]);
 
   // Build merged chart data
   const chartData = useMemo(() => {
@@ -284,6 +320,13 @@ export function ProjectionsPage() {
         <div className="space-y-6">
           {/* Part payment input */}
           <div className="rounded-lg border border-border p-4 max-w-sm">
+            <label className="flex items-center gap-2 mb-3 cursor-pointer">
+              <Checkbox
+                checked={repeatPartPayment}
+                onCheckedChange={(v) => setRepeatPartPayment(!!v)}
+              />
+              <span className="text-sm">Repeat</span>
+            </label>
             <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Part Payment Amount</Label>
             <div className="mt-2 relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-lg font-semibold text-primary">₹</span>
@@ -316,7 +359,8 @@ export function ProjectionsPage() {
                 <tr className="border-b border-border text-xs text-muted-foreground">
                   <th className="text-left py-2 px-3 font-medium">Loan</th>
                   <th className="text-left py-2 px-3 font-medium">Current Principal</th>
-                  <th className="text-left py-2 px-3 font-medium">Post Payment</th>
+                  <th className="text-left py-2 px-3 font-medium">{repeatPartPayment ? 'Monthly Payment' : 'Post Payment'}</th>
+                  <th className="text-left py-2 px-3 font-medium">Total EMIs</th>
                   <th className="text-left py-2 px-3 font-medium">EMIs Reduced</th>
                   <th className="text-left py-2 px-3 font-medium">Tenure Reduction</th>
                   <th className="text-left py-2 px-3 font-medium">Interest Saved</th>
@@ -333,7 +377,14 @@ export function ProjectionsPage() {
                       </div>
                     </td>
                     <td className="py-2 px-3">{formatCompactCurrency(p.currentPrincipal)}</td>
-                    <td className="py-2 px-3" style={{ color: p.color }}>{formatCompactCurrency(p.newPrincipal)}</td>
+                    <td className="py-2 px-3" style={{ color: p.color }}>
+                      {repeatPartPayment ? formatCompactCurrency(p.monthlyPayment ?? 0) : formatCompactCurrency(p.newPrincipal)}
+                    </td>
+                    <td className="py-2 px-3">
+                      <span className="text-muted-foreground line-through text-xs">{p.currentSchedule.length}</span>
+                      <span className="text-muted-foreground mx-1">→</span>
+                      <span className="font-medium">{p.projectedLastDate ? p.currentSchedule.length - p.emisReduced : '—'}</span>
+                    </td>
                     <td className="py-2 px-3">{p.emisReduced} months</td>
                     <td className="py-2 px-3"><span className="inline-block rounded-full bg-emerald-800 text-white text-xs font-medium px-2 py-0.5">-{p.tenureReductionPct}%</span></td>
                     <td className="py-2 px-3" style={{ color: p.color }}>{formatCompactCurrency(p.interestSaved)}</td>

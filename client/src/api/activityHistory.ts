@@ -11,19 +11,10 @@ export interface ActivityRecord {
   createdAt: number;
 }
 
-export interface UnpaidPremiumsResponse {
-  month: string;
-  unpaidLoanIds: string[];
-}
-
 export function getActivityHistory(loanId?: string, month?: string) {
   const params = new URLSearchParams();
   if (loanId) params.set('loanId', loanId);
   if (month) params.set('month', month);
   const query = params.toString() ? `?${params}` : '';
   return apiFetch<ActivityRecord[]>(`/activity-history${query}`);
-}
-
-export function getUnpaidPremiums() {
-  return apiFetch<UnpaidPremiumsResponse>('/activity-history/unpaid-premiums');
 }
