@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/Spinner';
 import { Breadcrumb } from '@/components/Breadcrumb';
+import { MonthsTooltip } from '@/components/MonthsTooltip';
 import { getTemplate } from '@/api/templates';
 import { getLoan, updateLoan } from '@/api/loans';
 import { calculateEMISchedule } from '@/utils/loanCalculations';
@@ -402,7 +403,9 @@ export function LoanPage() {
                       <span className="text-sm font-mono">{loan.values[field.fieldKey]}</span>
                     </div>
                   ) : (
-                    <p className="text-sm">{formatValue(loan.values[field.fieldKey], field.fieldType)}</p>
+                    <MonthsTooltip months={field.fieldKey === mappings?.unpaidInstallments && loan.values[field.fieldKey] != null ? Number(loan.values[field.fieldKey]) : undefined}>
+                      <p className="text-sm">{formatValue(loan.values[field.fieldKey], field.fieldType)}</p>
+                    </MonthsTooltip>
                   )}
                 </div>
               ))}
@@ -567,7 +570,9 @@ export function LoanPage() {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">EMIs Reduced</p>
-                    <p className="text-lg font-semibold">{projectionResult?.emisReduced ?? 0} Months</p>
+                    <MonthsTooltip months={projectionResult?.emisReduced ?? 0}>
+                      <p className="text-lg font-semibold">{projectionResult?.emisReduced ?? 0} Months</p>
+                    </MonthsTooltip>
                   </div>
                 </div>
 

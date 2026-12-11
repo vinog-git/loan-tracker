@@ -3,6 +3,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/Spinner';
+import { MonthsTooltip } from '@/components/MonthsTooltip';
 import { useAllLoans } from '@/hooks/useLoanData';
 import { useTemplates } from '@/hooks/useTemplates';
 import { calculateEMISchedule } from '@/utils/loanCalculations';
@@ -384,11 +385,23 @@ export function ProjectionsPage() {
                       {repeatPartPayment ? formatCompactCurrency(p.monthlyPayment ?? 0) : formatCompactCurrency(p.newPrincipal)}
                     </td>
                     <td className="py-2 px-3">
-                      <span className="text-muted-foreground line-through text-xs">{p.currentSchedule.length}</span>
+                      <MonthsTooltip months={p.currentSchedule.length}>
+                        <span className="text-muted-foreground line-through text-xs">{p.currentSchedule.length}</span>
+                      </MonthsTooltip>
                       <span className="text-muted-foreground mx-1">→</span>
-                      <span className="font-medium">{p.projectedLastDate ? p.currentSchedule.length - p.emisReduced : '—'}</span>
+                      <span className="font-medium">
+                        {p.projectedLastDate ? (
+                          <MonthsTooltip months={p.currentSchedule.length - p.emisReduced}>
+                            <span>{p.currentSchedule.length - p.emisReduced}</span>
+                          </MonthsTooltip>
+                        ) : '—'}
+                      </span>
                     </td>
-                    <td className="py-2 px-3">{p.emisReduced} months</td>
+                    <td className="py-2 px-3">
+                      <MonthsTooltip months={p.emisReduced}>
+                        <span>{p.emisReduced} months</span>
+                      </MonthsTooltip>
+                    </td>
                     <td className="py-2 px-3"><span className="inline-block rounded-full bg-emerald-800 text-white text-xs font-medium px-2 py-0.5">-{p.tenureReductionPct}%</span></td>
                     <td className="py-2 px-3" style={{ color: p.color }}>{formatCompactCurrency(p.interestSaved)}</td>
                     <td className="py-2 px-3">

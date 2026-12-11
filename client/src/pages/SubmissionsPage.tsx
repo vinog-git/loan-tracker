@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Spinner } from '@/components/Spinner';
+import { MonthsTooltip } from '@/components/MonthsTooltip';
 import { DynamicForm } from '@/components/form-renderer/DynamicForm';
 import { useAllLoans } from '@/hooks/useLoanData';
 import { useTemplates } from '@/hooks/useTemplates';
@@ -148,7 +149,7 @@ export function SubmissionsPage() {
                     {(() => {
                       const unpaidKey = template?.emiMappings?.unpaidInstallments;
                       const val = unpaidKey ? Number(loan.values[unpaidKey]) : null;
-                      return val != null ? val : '—';
+                      return val != null ? <MonthsTooltip months={val}><span>{val}</span></MonthsTooltip> : '—';
                     })()}
                   </TableCell>
                   <TableCell className="text-right">
@@ -228,7 +229,7 @@ export function SubmissionsPage() {
                     if (val == null) return null;
                     return (
                       <p className="text-xs text-muted-foreground">
-                        Unpaid EMIs: <span className="text-foreground">{val}</span>
+                        Unpaid EMIs: <MonthsTooltip months={val}><span className="text-foreground">{val}</span></MonthsTooltip>
                       </p>
                     );
                   })()}

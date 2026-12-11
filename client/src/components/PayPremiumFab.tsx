@@ -11,6 +11,7 @@ import {
   DialogBody,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { MonthsTooltip } from '@/components/MonthsTooltip';
 import { useAllLoans } from '@/hooks/useLoanData';
 import { useTemplates } from '@/hooks/useTemplates';
 import type { LoanSubmission, FormTemplate } from '@/types';
@@ -126,7 +127,9 @@ export function PayPremiumFab() {
                     </div>
                     <div className="text-right">
                       <span className="text-sm text-muted-foreground">{formatCurrency(emiAmount)}</span>
-                      <span className="text-xs text-muted-foreground ml-2">({remaining} EMIs)</span>
+                      <MonthsTooltip months={remaining}>
+                        <span className="text-xs text-muted-foreground ml-2">({remaining} EMIs)</span>
+                      </MonthsTooltip>
                     </div>
                   </label>
                 );
